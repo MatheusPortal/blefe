@@ -17,7 +17,7 @@ npm ci
 npm start
 ```
 
-Abra `http://localhost:10000` em dois navegadores ou dispositivos. Na entrada, escolha um avatar e continue com nickname de visitante ou entre na sua conta. Em **Online**, a página mostra as salas disponíveis, com botões para atualizar e criar sala. O servidor mantém três mesas competitivas disponíveis; elas exigem contas de ambos os jogadores. A partida começa automaticamente cinco segundos após a entrada do segundo jogador; se alguém sair, a contagem é cancelada. A lista informa a quantidade de conexões ativas. Se alguém sair ou se desconectar durante a partida, o chat informa o abandono e o vencedor.
+Abra `http://localhost:10000` em dois navegadores ou dispositivos. Na entrada, escolha um avatar e continue com nickname de visitante ou entre na sua conta. Em **Online**, clique em uma sala disponível para entrar ou em uma sala em jogo para assistir. Salas cheias aguardando o início aparecem como **Iniciando**. Espectadores veem as cartas viradas e os eventos posteriores à entrada, sem jogar nem enviar mensagens no chat. O servidor mantém três mesas competitivas disponíveis; elas exigem contas de ambos os jogadores, mas podem ser assistidas por visitantes. A partida começa automaticamente cinco segundos após a entrada do segundo jogador; se alguém sair, a contagem é cancelada. A lista informa a quantidade de conexões ativas. Se alguém sair ou se desconectar durante a partida, o chat informa o abandono e o vencedor.
 
 Os 50 avatares ilustrados combinam dez personagens com cinco estilos. A escolha de visitantes vale enquanto a página estiver aberta; a escolha de contas é salva no perfil e aparece para os demais jogadores na espera e na partida.
 

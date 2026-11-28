@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
 import vm from "node:vm";
 import "../ai-policy.js";
 
@@ -16,6 +17,10 @@ function fixture(ownerHand, targetHand) {
     globalThis: { BlefeAI: globalThis.BlefeAI },
     aiLearning: globalThis.BlefeAI.createModel(),
     rooms: new Map(),
+    peers: new Map(),
+    nextCompetitiveRoom: 1,
+    serverRegion: null,
+    randomUUID,
     console: { log() {} },
     setTimeout: (callback, delay) => ({ callback, delay }),
     clearTimeout: () => {}
@@ -119,6 +124,25 @@ test("Coringa revela individualmente e troca sem alterar a quantidade de cartas"
   assert.deepEqual(f.target.hand, ["leao", "tigre"]);
   assert.equal(f.room.status, "playing");
   assert.equal(snapshot(f.ownerPeer).lastResult.jokerSwap, true);
+});
+
+test("espectador não vê cartas reveladas apenas para quem jogou Coringa", () => {
+  const f = fixture(["tigre"], ["leao", "peixe"]);
+  const messages = [];
+  const spectator = {
+    publicId: "spectator", messages,
+    socket: { readyState: 1, send: (message) => messages.push(JSON.parse(message)) }
+  };
+  f.room.spectators = new Map([[spectator.publicId, spectator]]);
+  f.resolveRound(f.room);
+  f.handleRoomAction(f.ownerPeer, { action: "joker-reveal", index: 0 });
+  f.handleRoomAction(f.ownerPeer, { action: "joker-reveal", index: 1 });
+  const state = snapshot(spectator);
+  assert.equal(state.spectator, true);
+  assert.equal(state.phase, "joker-select");
+  assert.equal(state.jokerSelection.cards.length, 0);
+  assert.ok(state.players.every((player) => player.hand === undefined));
+  assert.deepEqual(snapshot(f.ownerPeer).jokerSelection.cards, ["leao", "peixe"]);
 });
 
 test("adversário com uma carta mantém a carta após troca e último Coringa vence", () => {

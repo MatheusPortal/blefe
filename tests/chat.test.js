@@ -106,6 +106,29 @@ test("lista de salas mostra região configurada e ping medido sem pedir nickname
   assert.equal(elements.get("#main-menu").hidden, true);
 });
 
+test("card disponível entra, card em jogo assiste e sala iniciando fica desabilitada", async () => {
+  const { elements, Socket } = await setup();
+  elements.get("#online-button").listeners.click();
+  const socket = Socket.instance;
+  socket.emit({ type: "room-list", rooms: [
+    { id: "open", name: "Aberta", status: "lobby", playerCount: 1, maxPlayers: 2 },
+    { id: "full", name: "Cheia", status: "lobby", playerCount: 2, maxPlayers: 2 },
+    { id: "live", name: "Em partida", status: "playing", playerCount: 2, maxPlayers: 2, ranked: true }
+  ] });
+  const rows = elements.get("#room-list").children;
+  assert.match(rows[0].innerText, /Disponível/);
+  assert.match(rows[1].innerText, /Iniciando/);
+  assert.match(rows[2].innerText, /Em jogo/);
+  assert.equal(rows[1].disabled, true);
+  rows[0].listeners.click();
+  assert.ok(socket.sent.some((message) => message.type === "join-room" && message.roomId === "open"));
+  rows[2].listeners.click();
+  assert.ok(socket.sent.some((message) => message.type === "watch-room" && message.roomId === "live"));
+  socket.emit({ type: "room-watching", publicId: "spectator", room: { id: "live", name: "Em partida" } });
+  assert.equal(elements.get("#chat-form").hidden, true);
+  assert.equal(elements.get("#chat-peer-name").textContent, "Assistindo");
+});
+
 test("offline com conta solicita partida validada e oferece alternativa se houver erro", async () => {
   const { elements, window, Socket } = await setup();
   window.BlefeRanking = { getPlayer: () => ({ nickname: "Ana" }), requireAccount: () => "token" };

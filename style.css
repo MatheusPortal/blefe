@@ -309,6 +309,7 @@ button { font: inherit; }
 .online-count { color: var(--muted); font-size: 11px; }
 .room-list { display: grid; gap: 7px; max-height: 210px; overflow-y: auto; }
 .room-list-item {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -317,10 +318,19 @@ button { font: inherit; }
   border: 1px solid var(--line);
   border-radius: 8px;
   background: rgba(5, 15, 16, .3);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
 }
-.room-list-item > div { min-width: 0; display: grid; gap: 3px; }
+.room-list-item:disabled { cursor: default; opacity: .7; }
+.room-list-item:focus-visible { outline: 2px solid var(--lime); outline-offset: 2px; }
+.room-list-item .room-info { min-width: 0; width: 100%; display: grid; gap: 5px; }
+.room-heading { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .room-list-item strong { overflow: hidden; color: var(--text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .room-list-item span { color: var(--muted); font-size: 10px; }
+.room-list-item .room-state { flex: none; color: var(--mint); font-weight: 700; }
+.room-list-item .room-state.is-playing { color: #e7c967; }
+.room-list-item .room-state.is-starting { color: var(--muted); }
 .room-list-empty { margin: 0; color: var(--muted); font-size: 11px; }
 
 .dialog-actions { display: flex; align-items: center; gap: 8px; }
@@ -331,12 +341,11 @@ button { font: inherit; }
 .online-page .room-list-section { margin-top: 30px; }
 .online-page .room-list { max-height: none; gap: 8px; }
 .online-page .room-list-item { min-height: 64px; padding: 12px 14px; transition: border-color .16s ease, background .16s ease; }
-.online-page .room-list-item:hover { border-color: rgba(201, 239, 116, .4); background: rgba(120, 213, 170, .08); }
+.online-page .room-list-item:hover:not(:disabled) { border-color: rgba(201, 239, 116, .4); background: rgba(120, 213, 170, .08); }
 .room-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .room-meta .region { display: inline-flex; align-items: center; gap: 4px; }
 .region-flag { width: 17px; height: 12px; border-radius: 2px; }
 .region-flag svg { display: block; width: 100%; height: 100%; }
-.online-page .room-list .secondary-button { min-width: 68px; min-height: 36px; }
 
 .waiting-room {
   min-height: min(690px, 78vh);
@@ -392,11 +401,14 @@ button { font: inherit; }
 }
 
 .match-header {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 12px;
 }
+.spectator-indicator { position: absolute; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 11px; }
+.spectator-indicator[hidden] { display: none; }
 
 .player-hud {
   position: relative;

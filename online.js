@@ -37,6 +37,7 @@
 
   let socket = null;
   let activeRoom = null;
+  let watching = false;
   let activeNickname = "";
   let publicId = null;
   let startingOfflineRanked = false;
@@ -325,15 +326,25 @@
       return;
     }
     for (const room of rooms) {
-      const row = document.createElement("article");
+      const row = document.createElement("button");
       row.className = "room-list-item";
-      const info = document.createElement("div");
+      row.type = "button";
+      const playing = room.status === "playing";
+      const starting = room.status === "lobby" && room.playerCount >= (room.maxPlayers || 2);
+      row.disabled = starting;
+      const info = document.createElement("span");
+      info.className = "room-info";
+      const heading = document.createElement("span");
+      heading.className = "room-heading";
       const title = document.createElement("strong");
       title.textContent = room.name;
+      const status = document.createElement("span");
+      status.className = `room-state${playing ? " is-playing" : starting ? " is-starting" : ""}`;
+      status.textContent = playing ? "Em jogo" : starting ? "Iniciando" : "Disponível";
+      heading.append(title, status);
       const count = document.createElement("span");
-      const vacancies = 2 - room.playerCount;
-      count.textContent = `${room.competitive ? "Competitiva · " : room.ranked ? "Ranqueada · " : ""}${room.playerCount}/2 · ${vacancies} ${vacancies === 1 ? "vaga" : "vagas"}`;
-      const meta = document.createElement("div");
+      count.textContent = `${room.competitive ? "Competitiva · " : room.ranked ? "Ranqueada · " : ""}${room.playerCount}/${room.maxPlayers || 2}`;
+      const meta = document.createElement("span");
       meta.className = "room-meta";
       const region = document.createElement("span");
       region.className = "region";
@@ -354,13 +365,15 @@
       ping.title = "Tempo de ida e volta até o servidor";
       pingLabels.push(ping);
       meta.append(count, region, ping);
-      info.append(title, meta);
-      const join = document.createElement("button");
-      join.className = "secondary-button";
-      join.type = "button";
-      join.textContent = "Entrar";
-      join.addEventListener("click", () => joinRoom(room.id, room.ranked));
-      row.append(info, join);
+      info.append(heading, meta);
+      const action = document.createElement("span");
+      action.className = "sr-only";
+      action.textContent = playing ? "Assistir à partida" : starting ? "Aguarde o início" : "Entrar na sala";
+      row.append(info, action);
+      row.addEventListener("click", () => {
+        if (playing) send("watch-room", { roomId: room.id });
+        else if (!starting) joinRoom(room.id, room.ranked);
+      });
       roomList.append(row);
     }
     updatePingLabels();
@@ -466,7 +479,7 @@
   function handleServerMessage(message) {
     if (message.type === "room-list") {
       renderRooms(message.rooms);
-      if (!activeRoom && !startingOfflineRanked) setStatus("Escolha uma sala ou crie uma mesa casual.");
+      if (!activeRoom && !startingOfflineRanked) setStatus("Escolha uma sala para jogar ou assistir.");
     }
     else if (message.type === "latency-result" && message.id === pingId) {
       if (pingTimer !== null) window.clearTimeout(pingTimer);
@@ -476,35 +489,27 @@
     }
     else if (message.type === "room-created" || message.type === "room-joined") {
       publicId = message.publicId || publicId;
+      watching = false;
       updateLobby(message.room);
+    } else if (message.type === "room-watching") {
+      publicId = message.publicId;
+      activeRoom = message.room;
+      watching = true;
+      startRoomView();
     } else if (message.type === "lobby-update") {
       updateLobby(message.room);
     } else if (message.type === "room-started") {
-      startingOfflineRanked = false;
-      closeOfflineButton.disabled = false;
-      offlineUnrankedButton.hidden = true;
-      if (lobbyCountdown !== null) window.clearInterval(lobbyCountdown);
-      lobbyCountdown = null;
-      waitingRoom.hidden = true;
-      lastRoomResultId = "";
-      clearChat();
-      chatPeerName.textContent = `${message.players.length} jogadores`;
-      setChatAvailability(true);
-      connectionChatActive = true;
-      for (const event of connectionEvents) appendChatMessage("Sistema", event.text, false, true);
-      if (offlineDialog.open) offlineDialog.close();
-      onlineScreen.hidden = true;
-      logConnection("Partida online iniciada.");
-      window.BlefeGame.startOnlineRoom({
-        sendAction: (payload) => send("room-action", { payload }),
-        sendChat: (text) => send("chat-room", { text })
-      });
+      startRoomView();
     } else if (message.type === "game-state") {
       publicId = message.state.you;
       if (["result", "finished"].includes(message.state.phase)) appendRoomResult(message.state);
       window.BlefeGame.applyRoomSnapshot(message.state);
     } else if (message.type === "room-chat") {
       appendChatMessage(message.from.nickname, message.text, message.from.id === publicId);
+    } else if (message.type === "room-closed") {
+      activeRoom = null;
+      logConnection(message.message);
+      setChatMinimized(false);
     } else if (message.type === "game-over") {
       setStatus(message.winner ? `${message.winner.nickname} venceu a sala.` : "A sala terminou.");
       if (message.departure) {
@@ -532,9 +537,32 @@
     }
   }
 
+  function startRoomView() {
+    startingOfflineRanked = false;
+    closeOfflineButton.disabled = false;
+    offlineUnrankedButton.hidden = true;
+    if (lobbyCountdown !== null) window.clearInterval(lobbyCountdown);
+    lobbyCountdown = null;
+    waitingRoom.hidden = true;
+    lastRoomResultId = "";
+    clearChat();
+    chatPeerName.textContent = watching ? "Assistindo" : "2 jogadores";
+    setChatAvailability(true, !watching);
+    connectionChatActive = true;
+    for (const event of connectionEvents) appendChatMessage("Sistema", event.text, false, true);
+    if (offlineDialog.open) offlineDialog.close();
+    onlineScreen.hidden = true;
+    logConnection(watching ? "Você está assistindo à partida." : "Partida online iniciada.");
+    window.BlefeGame.startOnlineRoom({
+      sendAction: (payload) => send("room-action", { payload }),
+      sendChat: (text) => send("chat-room", { text })
+    });
+  }
+
   function leaveRoom() {
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "leave-room" }));
     activeRoom = null;
+    watching = false;
     connectionChatActive = false;
     connectionEvents.length = 0;
     publicId = null;

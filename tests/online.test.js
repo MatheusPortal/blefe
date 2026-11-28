@@ -112,3 +112,72 @@ test("sala mantém cartas ocultas, cronômetros e vitória ao esvaziar a mão", 
     }
   }
 });
+
+test("sala em jogo aceita espectador sem revelar mãos ou permitir ações", { timeout: 20000 }, async (t) => {
+  const port = await availablePort();
+  const server = spawn(process.execPath, ["server.js"], { env: { ...process.env, PORT: String(port), BLEFE_RANKING_DISABLED: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+  t.after(() => server.kill());
+  let output = "";
+  server.stdout.on("data", (chunk) => { output += chunk; });
+  const readyBy = Date.now() + 5000;
+  while (!output.includes('"server-ready"')) {
+    if (server.exitCode !== null || Date.now() > readyBy) throw new Error("Servidor de teste não iniciou.");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  const host = await connect(port);
+  const guest = await connect(port);
+  const viewer = await connect(port);
+  t.after(() => { host.socket.terminate(); guest.socket.terminate(); viewer.socket.terminate(); });
+
+  host.send("create-room", { nickname: "Host", roomName: "Mesa aberta" });
+  const created = await host.next((message) => message.type === "room-created");
+  guest.send("join-room", { nickname: "Outro", roomId: created.room.id });
+  await guest.next((message) => message.type === "room-joined");
+  viewer.send("list-rooms");
+  const full = await viewer.next((message) => message.type === "room-list" && message.rooms.some((room) => room.id === created.room.id && room.playerCount === 2));
+  assert.equal(full.rooms.find((room) => room.id === created.room.id).status, "lobby");
+  viewer.send("watch-room", { roomId: created.room.id });
+  assert.match((await viewer.next((message) => message.type === "error")).message, /indisponível/);
+
+  const hostOpening = await host.next((message) => message.type === "game-state" && message.state.phase === "setup-guess");
+  await guest.next((message) => message.type === "game-state" && message.state.phase === "setup-guess");
+  const playing = await viewer.next((message) => message.type === "room-list" && message.rooms.some((room) => room.id === created.room.id && room.status === "playing"));
+  assert.equal(playing.rooms.find((room) => room.id === created.room.id).playerCount, 2);
+  viewer.send("watch-room", { roomId: created.room.id });
+  const joined = await viewer.next((message) => message.type === "room-watching");
+  const watching = (await viewer.next((message) => message.type === "game-state")).state;
+  assert.equal(watching.you, joined.publicId);
+  assert.equal(watching.spectator, true);
+  assert.equal(watching.activeCard, null);
+  assert.ok(watching.players.every((player) => player.hand === undefined && player.handCount === 7));
+  assert.equal(hostOpening.state.spectator, false);
+
+  viewer.send("room-action", { payload: { action: "setup-guess", guess: "leao" } });
+  assert.match((await viewer.next((message) => message.type === "error")).message, /Espectadores/);
+  viewer.send("chat-room", { text: "teste" });
+  assert.match((await viewer.next((message) => message.type === "error")).message, /apenas ler/);
+  host.send("chat-room", { text: "Bem-vindo" });
+  assert.equal((await viewer.next((message) => message.type === "room-chat")).text, "Bem-vindo");
+
+  viewer.send("leave-room");
+  await viewer.next((message) => message.type === "room-left");
+  host.send("room-action", { payload: { action: "setup-guess", guess: "leao" } });
+  const stillPlaying = await host.next((message) => message.type === "game-state" && message.state.phase === "setup-guess" && message.state.guessed);
+  assert.equal(stillPlaying.state.players.length, 2);
+  viewer.send("watch-room", { roomId: created.room.id });
+  await viewer.next((message) => message.type === "room-watching");
+  const rejoined = (await viewer.next((message) => message.type === "game-state")).state;
+  assert.ok(rejoined.players.every((player) => player.hand === undefined));
+
+  guest.send("leave-room");
+  await viewer.next((message) => message.type === "game-over");
+  const finished = (await viewer.next((message) => message.type === "game-state" && message.state.phase === "finished")).state;
+  assert.ok(finished.players.every((player) => player.hand === undefined));
+  viewer.send("room-action", { payload: { action: "rematch" } });
+  assert.match((await viewer.next((message) => message.type === "error")).message, /Espectadores/);
+  host.send("leave-room");
+  assert.match((await viewer.next((message) => message.type === "room-closed")).message, /encerrada/);
+  viewer.send("list-rooms");
+  const after = await viewer.next((message) => message.type === "room-list" && !message.rooms.some((room) => room.id === created.room.id));
+  assert.ok(after.rooms.every((room) => room.id !== created.room.id));
+});

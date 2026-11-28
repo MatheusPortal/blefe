@@ -57,6 +57,7 @@
   const roundCountdownValue = document.querySelector("#round-countdown-value");
   const ownHud = document.querySelector("#own-hud");
   const opponentHud = document.querySelector("#opponent-hud");
+  const spectatorIndicator = document.querySelector("#spectator-indicator");
   const rulesDialog = document.querySelector("#rules-dialog");
   const cardRuleDetails = new Map(Array.from(rulesDialog.querySelectorAll(".rules-card"), (card) => [
     card.querySelector("h4").textContent.trim(),
@@ -212,6 +213,7 @@
     onlineNames = null;
     roomSession = null;
     roomState = null;
+    spectatorIndicator.hidden = true;
     mainMenu.hidden = false;
     gameShell.hidden = true;
     leaveGameButton.hidden = true;
@@ -315,6 +317,7 @@
 
   function requestRematch() {
     if (onlineRole === "room" && roomState?.phase === "finished") {
+      if (roomState.spectator) return;
       roomSession?.sendAction({ action: "rematch" });
       return;
     }
@@ -1856,7 +1859,7 @@
 
     const ownGroup = document.createElement("div");
     ownGroup.setAttribute("role", "group");
-    ownGroup.setAttribute("aria-label", "Suas cartas");
+    ownGroup.setAttribute("aria-label", room && roomState.spectator ? "Cartas ocultas dos jogadores" : "Suas cartas");
     ownHand.forEach((type, index) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -1902,6 +1905,7 @@
       if (renderKey === actionRenderKey) return;
       actionRenderKey = renderKey;
       actionArea.replaceChildren();
+      if (roomState.spectator) return;
       if (roomState.phase === "setup-guess" && !roomState.guessed) {
         COMMON_CARDS.forEach((type, index) => {
           addGuessButton(type, () => roomSession?.sendAction({ action: "setup-guess", guess: type }), index, COMMON_CARDS.length);
@@ -1962,11 +1966,11 @@
   }
 
   function getRoomPlayer() {
-      return roomState.players.find((player) => player.id === roomState.you);
+      return roomState.spectator ? roomState.players[0] : roomState.players.find((player) => player.id === roomState.you);
   }
 
   function getRoomOpponents() {
-      return roomState.players.filter((player) => player.id !== roomState.you);
+      return roomState.players.filter((player) => player.id !== getRoomPlayer()?.id);
   }
 
   function updateRoundIndicator(round, opening) {
@@ -1994,6 +1998,7 @@
 
   function renderRoom() {
       if (!roomState) return;
+      spectatorIndicator.hidden = !roomState.spectator;
       drawTable();
       const localPlayer = getRoomPlayer();
       const opponent = getRoomOpponents()[0];
@@ -2008,7 +2013,7 @@
       timerValue.textContent = String(roomState.seconds ?? 0);
       timer.classList.toggle("is-low", (roomState.seconds ?? 0) <= 10);
       useLuckButton.hidden = true;
-      if (roomState.phase === "guess" && roomState.turnPlayerId !== roomState.you) {
+      if (!roomState.spectator && roomState.phase === "guess" && roomState.turnPlayerId !== roomState.you) {
         const own = getRoomPlayer();
         useLuckButton.hidden = false;
         useLuckButton.disabled = !own || own.luck < 1 || (roomState.eliminated || []).length > 0;
@@ -2019,8 +2024,7 @@
       tableResult.textContent = winner ? `${winner.nickname} venceu a partida!` : "";
       const rematchRequested = roomState.rematchRequests?.includes(roomState.you);
       const readyCount = roomState.rematchRequests?.length || 0;
-      tableRestartButton.hidden = roomState.phase !== "finished";
-      tableRestartButton.style.display = roomState.phase === "finished" ? "" : "none";
+      tableRestartButton.hidden = roomState.phase !== "finished" || roomState.spectator;
       tableRestartButton.disabled = rematchRequested;
       tableRestartButton.textContent = rematchRequested
         ? readyCount === 2 ? "Reiniciando..." : "Aguardando adversário..."
@@ -2028,7 +2032,7 @@
       tableFooter.hidden = roomState.phase === "finished";
       restartButton.hidden = true;
       const own = getRoomPlayer();
-      actionArea.hidden = !(roomState.opening
+      actionArea.hidden = roomState.spectator || !(roomState.opening
         ? roomState.phase === "setup-guess" && !roomState.guessed
         : roomState.phase === "guess"
         && roomState.turnPlayerId !== roomState.you
@@ -2038,7 +2042,9 @@
       renderActions();
       renderAccessibleCards();
       const owner = roomState.players.find((player) => player.id === roomState.turnPlayerId);
-      canvas.setAttribute("aria-label", roomState.phase === "play"
+      canvas.setAttribute("aria-label", roomState.spectator
+        ? `Assistindo à partida entre ${roomState.players.map((player) => player.nickname).join(" e ")}. Rodada ${roomState.round}.`
+        : roomState.phase === "play"
         ? `${roomState.turnPlayerId === roomState.you ? "Sua vez" : `Vez de ${owner?.nickname || "jogador"}`}. Rodada ${roomState.round}.`
         : roomState.phase === "setup-guess"
           ? "Palpite de abertura. Adivinhe a carta central."
@@ -2128,12 +2134,12 @@
         centerY + (mobile ? 120 : 96)
       );
 
-      if (own && !own.eliminated) drawRoomHand(ctx, own.hand || []);
+      if (own && !own.eliminated) drawRoomHand(ctx, roomState.spectator ? Array(own.handCount).fill(null) : own.hand || []);
       drawRoomExtraDeck(ctx);
       drawRoomGuessMarkers(ctx);
-      if (roomState.phase === "dice-roll" && roomState.dice && opponent) {
+      if (roomState.phase === "dice-roll" && roomState.dice && own && opponent) {
         const dice = getTableLayout(mobile).dice;
-        drawDie(ctx, dice.player.x, dice.player.y, roomState.dice[roomState.you]);
+        drawDie(ctx, dice.player.x, dice.player.y, roomState.dice[own.id]);
         drawDie(ctx, dice.opponent.x, dice.opponent.y, roomState.dice[opponent.id]);
       }
 
@@ -2174,7 +2180,7 @@
         for (const [playerId, guess] of Object.entries(guesses)) {
           const player = roomState.players.find((candidate) => candidate.id === playerId);
           if (!player || !CARD_TYPES.includes(guess)) continue;
-          const position = roomState.you === playerId ? layout.player
+          const position = own?.id === playerId ? layout.player
             : roomState.players.length === 2 ? layout.opponent : null;
           if (!position) continue;
           drawCard(ctx, position.x, position.y, guess, layout.width, layout.height);
@@ -2265,7 +2271,9 @@
         ctx.font = `${isMobileCanvas() ? 14 : 9}px Consolas, monospace`;
         ctx.textAlign = "center";
         ctx.fillText(roomState.phase === "joker-swap" && canPlay ? "CLIQUE NA CARTA PARA TROCAR"
-          : canPlay ? "SUA VEZ · CLIQUE PARA JOGAR" : "SUA MÃO", canvasWidth / 2, isMobileCanvas() ? canvasHeight - 18 : 644);
+          : canPlay ? "SUA VEZ · CLIQUE PARA JOGAR"
+            : roomState.spectator ? `CARTAS DE ${getRoomPlayer().nickname.toUpperCase()}` : "SUA MÃO",
+        canvasWidth / 2, isMobileCanvas() ? canvasHeight - 18 : 644);
       }
     }
 

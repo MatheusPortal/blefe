@@ -154,11 +154,15 @@ function lobbyPlayer(peer) {
   return { id: peer.publicId, nickname: peer.nickname, avatar: peer.avatar };
 }
 
+function listedRooms() {
+  return [...rooms.values()]
+    .filter((room) => !room.lore && (room.status === "lobby" || room.status === "playing"))
+    .map(roomSummary);
+}
+
 function broadcastRooms() {
   maintainCompetitiveRooms();
-  const list = [...rooms.values()]
-    .filter((room) => room.status === "lobby" && room.players.size < 2)
-    .map(roomSummary);
+  const list = listedRooms();
   for (const peer of peers.values()) {
     if (!peer.room) send(peer.socket, { type: "room-list", rooms: list });
   }
@@ -166,6 +170,7 @@ function broadcastRooms() {
 
 function broadcastRoom(room, payload) {
   for (const peer of room.players.values()) send(peer.socket, payload);
+  for (const peer of room.spectators?.values() || []) send(peer.socket, payload);
 }
 
 function relayLobby(room) {
@@ -217,11 +222,16 @@ function finishRoom(room, winner, departure = null) {
     departure
   });
   broadcastGame(room, "finished");
+  broadcastRooms();
   logEvent("game-finished", { roomId: room.id, matchId: room.game?.matchId || null, winnerId: winner?.publicId || null });
 }
 
 function detachPeer(room, peer, reason) {
   if (!room) return;
+  if (room.spectators?.delete(peer.publicId)) {
+    peer.room = null;
+    return;
+  }
   room.players.delete(peer.publicId);
   peer.room = null;
   if (room.game?.players.has(peer.publicId)) {
@@ -258,6 +268,12 @@ function detachPeer(room, peer, reason) {
     if (room.timer) clearTimeout(room.timer);
     if (room.game) clearDeadlineTimer(room.game);
     rooms.delete(room.id);
+    for (const spectator of room.spectators?.values() || []) {
+      spectator.room = null;
+      send(spectator.socket, { type: "room-closed", message: "A sala foi encerrada pelos jogadores." });
+    }
+    room.spectators?.clear();
+    broadcastRooms();
   } else {
     checkEliminationsAndWinner(room, room.status === "playing"
       ? { player: lobbyPlayer(peer), reason }
@@ -367,10 +383,11 @@ function gamePlayerList(game, recipientId) {
   }));
 }
 
-function broadcastGame(room, phase = room.game?.phase) {
+function broadcastGame(room, phase = room.game?.phase, recipient = null) {
   const game = room.game;
   if (!game) return;
-  for (const peer of room.players.values()) {
+  const recipients = recipient ? [recipient] : [...room.players.values(), ...(room.spectators?.values() || [])];
+  for (const peer of recipients) {
     const snapshot = {
       roomId: room.id,
       phase,
@@ -416,7 +433,8 @@ function broadcastGame(room, phase = room.game?.phase) {
       rematchRequests: [...(room.rematchRequests || [])],
       extraDeckCount: game.deck.length,
       players: gamePlayerList(game, peer.publicId),
-      you: peer.publicId
+      you: peer.publicId,
+      spectator: Boolean(room.spectators?.has(peer.publicId))
     };
     send(peer.socket, { type: "game-state", state: snapshot });
   }
@@ -808,6 +826,7 @@ function advanceIfNeeded(room) {
 function handleRoomAction(peer, action) {
   const room = peer.room;
   if (!room || !action || typeof action !== "object") throw new Error("A sala não está ativa.");
+  if (!room.players.has(peer.publicId)) throw new Error("Espectadores não podem jogar.");
   if (action.action === "rematch") {
     if (room.status !== "finished") throw new Error("A partida ainda não terminou.");
     room.rematchRequests ||= new Set();
@@ -1010,7 +1029,7 @@ async function handleMessage(peer, message) {
   if (message.type === "list-rooms") {
     if (!peer.room) send(peer.socket, {
       type: "room-list",
-      rooms: [...rooms.values()].filter((room) => room.status === "lobby" && room.players.size < 2).map(roomSummary)
+      rooms: listedRooms()
     });
     return;
   }
@@ -1078,6 +1097,21 @@ async function handleMessage(peer, message) {
     return;
   }
 
+  if (message.type === "watch-room") {
+    if (peer.room) throw new Error("Você já está em uma sala.");
+    if (typeof message.roomId !== "string") throw new Error("Sala inválida.");
+    const room = rooms.get(message.roomId);
+    if (!room || room.lore || room.status !== "playing" || !room.game) {
+      throw new Error("Partida indisponível para assistir.");
+    }
+    room.spectators ||= new Map();
+    room.spectators.set(peer.publicId, peer);
+    peer.room = room;
+    send(peer.socket, { type: "room-watching", publicId: peer.publicId, room: roomSummary(room) });
+    broadcastGame(room, room.game.phase, peer);
+    return;
+  }
+
   if (message.type === "play-ranked-lore") {
     if (peer.room) throw new Error("Você já está em uma sala.");
     const account = await ranking?.getPlayer(message.token);
@@ -1109,7 +1143,7 @@ async function handleMessage(peer, message) {
     const room = peer.room;
     detachPeer(room, peer, "player-left");
     send(peer.socket, { type: "room-left" });
-    send(peer.socket, { type: "room-list", rooms: [...rooms.values()].filter((candidate) => candidate.status === "lobby" && candidate.players.size < 2).map(roomSummary) });
+    send(peer.socket, { type: "room-list", rooms: listedRooms() });
     return;
   }
 
@@ -1121,6 +1155,7 @@ async function handleMessage(peer, message) {
   if (message.type === "chat-room") {
     const room = peer.room;
     if (!room) throw new Error("Você não está em uma sala.");
+    if (!room.players.has(peer.publicId)) throw new Error("Espectadores podem apenas ler o chat.");
     const text = typeof message.text === "string" ? message.text.trim() : "";
     if (text.length < 1 || text.length > 240 || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) {
       throw new Error("Mensagem de chat inválida.");
