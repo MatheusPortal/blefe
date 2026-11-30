@@ -126,7 +126,7 @@ test("Coringa revela individualmente e troca sem alterar a quantidade de cartas"
   assert.equal(snapshot(f.ownerPeer).lastResult.jokerSwap, true);
 });
 
-test("espectador não vê cartas reveladas apenas para quem jogou Coringa", () => {
+test("espectador vê as mãos, mas não recebe a seleção privada do Coringa", () => {
   const f = fixture(["tigre"], ["leao", "peixe"]);
   const messages = [];
   const spectator = {
@@ -141,8 +141,26 @@ test("espectador não vê cartas reveladas apenas para quem jogou Coringa", () =
   assert.equal(state.spectator, true);
   assert.equal(state.phase, "joker-select");
   assert.equal(state.jokerSelection.cards.length, 0);
-  assert.ok(state.players.every((player) => player.hand === undefined));
+  assert.ok(state.players.every((player) => player.hand.length === player.handCount));
   assert.deepEqual(snapshot(f.ownerPeer).jokerSelection.cards, ["leao", "peixe"]);
+});
+
+test("Coringa mantém o primeiro alvo elegível e avança se ele sair", () => {
+  const f = fixture(["tigre"], ["leao", "peixe"]);
+  const peer = { publicId: "c", nickname: "C", socket: { readyState: 1, send() {} }, room: f.room };
+  const player = { id: "c", nickname: "C", peer, hand: ["vaca"], hp: 4, shields: 0, luck: 0, alive: true };
+  f.room.players.set("c", peer);
+  f.room.game.players.set("c", player);
+  f.room.game.turnOrder.push("c");
+  f.room.game.guesses.set("c", "vaca");
+  f.resolveRound(f.room);
+  assert.equal(f.room.game.jokerSelection.targetId, "b");
+  assert.equal(f.room.game.lastResult.outcomes.length, 2);
+  f.detachPeer(f.room, f.targetPeer, "player-left");
+  assert.equal(f.room.status, "playing");
+  assert.equal(f.room.game.jokerSelection, null);
+  assert.equal(f.room.game.phase, "result");
+  assert.ok(f.room.game.nextTurnAt);
 });
 
 test("adversário com uma carta mantém a carta após troca e último Coringa vence", () => {

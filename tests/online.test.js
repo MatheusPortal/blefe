@@ -50,9 +50,9 @@ test("sala mantém cartas ocultas, cronômetros e vitória ao esvaziar a mão", 
   t.after(() => { host.socket.terminate(); guest.socket.terminate(); });
   guest.send("list-rooms");
   const list = await guest.next((message) => message.type === "room-list");
-  assert.equal(list.rooms.length, 3);
-  assert.ok(list.rooms.every((room) => room.competitive && room.ranked && room.playerCount === 0));
-  guest.send("join-room", { nickname: "Visitante", roomId: list.rooms[0].id });
+  assert.equal(list.rooms.filter((room) => room.competitive && room.ranked && room.playerCount === 0).length, 3);
+  assert.ok(list.rooms.some((room) => room.maxPlayers === 4 && !room.ranked));
+  guest.send("join-room", { nickname: "Visitante", roomId: list.rooms.find((room) => room.competitive).id });
   const rejection = await guest.next((message) => message.type === "error");
   assert.match(rejection.message, /Ranking indisponível/);
   host.send("latency-probe", { id: 17 });
@@ -113,7 +113,7 @@ test("sala mantém cartas ocultas, cronômetros e vitória ao esvaziar a mão", 
   }
 });
 
-test("sala em jogo aceita espectador sem revelar mãos ou permitir ações", { timeout: 20000 }, async (t) => {
+test("sala em jogo revela mãos ao espectador sem permitir ações", { timeout: 20000 }, async (t) => {
   const port = await availablePort();
   const server = spawn(process.execPath, ["server.js"], { env: { ...process.env, PORT: String(port), BLEFE_RANKING_DISABLED: "1" }, stdio: ["ignore", "pipe", "pipe"] });
   t.after(() => server.kill());
@@ -149,7 +149,7 @@ test("sala em jogo aceita espectador sem revelar mãos ou permitir ações", { t
   assert.equal(watching.you, joined.publicId);
   assert.equal(watching.spectator, true);
   assert.equal(watching.activeCard, null);
-  assert.ok(watching.players.every((player) => player.hand === undefined && player.handCount === 7));
+  assert.ok(watching.players.every((player) => player.hand.length === 7 && player.handCount === 7));
   assert.equal(hostOpening.state.spectator, false);
 
   viewer.send("room-action", { payload: { action: "setup-guess", guess: "leao" } });
@@ -167,12 +167,12 @@ test("sala em jogo aceita espectador sem revelar mãos ou permitir ações", { t
   viewer.send("watch-room", { roomId: created.room.id });
   await viewer.next((message) => message.type === "room-watching");
   const rejoined = (await viewer.next((message) => message.type === "game-state")).state;
-  assert.ok(rejoined.players.every((player) => player.hand === undefined));
+  assert.ok(rejoined.players.every((player) => player.hand.length === player.handCount));
 
   guest.send("leave-room");
   await viewer.next((message) => message.type === "game-over");
   const finished = (await viewer.next((message) => message.type === "game-state" && message.state.phase === "finished")).state;
-  assert.ok(finished.players.every((player) => player.hand === undefined));
+  assert.ok(finished.players.every((player) => player.hand.length === player.handCount));
   viewer.send("room-action", { payload: { action: "rematch" } });
   assert.match((await viewer.next((message) => message.type === "error")).message, /Espectadores/);
   host.send("leave-room");
@@ -180,4 +180,55 @@ test("sala em jogo aceita espectador sem revelar mãos ou permitir ações", { t
   viewer.send("list-rooms");
   const after = await viewer.next((message) => message.type === "room-list" && !message.rooms.some((room) => room.id === created.room.id));
   assert.ok(after.rooms.every((room) => room.id !== created.room.id));
+});
+
+test("mesa de teste inicia com quatro pessoas e aguarda todos os palpites", { timeout: 35000 }, async (t) => {
+  const port = await availablePort();
+  const server = spawn(process.execPath, ["server.js"], { env: { ...process.env, PORT: String(port), BLEFE_RANKING_DISABLED: "1" }, stdio: ["ignore", "pipe", "pipe"] });
+  t.after(() => server.kill());
+  let output = "";
+  server.stdout.on("data", (chunk) => { output += chunk; });
+  const readyBy = Date.now() + 5000;
+  while (!output.includes('"server-ready"')) {
+    if (server.exitCode !== null || Date.now() > readyBy) throw new Error("Servidor de teste não iniciou.");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
+  const clients = await Promise.all(Array.from({ length: 5 }, () => connect(port)));
+  t.after(() => clients.forEach((client) => client.socket.terminate()));
+  clients[0].send("list-rooms");
+  const rooms = (await clients[0].next((message) => message.type === "room-list")).rooms;
+  const room = rooms.find((candidate) => candidate.maxPlayers === 4);
+  for (let index = 0; index < 4; index += 1) {
+    clients[index].send("join-room", { nickname: `Jogador ${index + 1}`, roomId: room.id });
+    await clients[index].next((message) => message.type === "room-joined");
+  }
+  const snapshots = await Promise.all(clients.slice(0, 4).map(async (client) => (
+    (await client.next((message) => message.type === "game-state" && message.state.phase === "setup-guess")).state
+  )));
+  for (let index = 0; index < 4; index += 1) {
+    assert.equal(snapshots[index].players.length, 4);
+    assert.ok(snapshots[index].players.every((player) => player.id === snapshots[index].you ? player.hand.length === 7 : player.hand === undefined));
+    clients[index].send("room-action", { payload: { action: "setup-guess", guess: "leao" } });
+  }
+  clients[4].send("watch-room", { roomId: room.id });
+  await clients[4].next((message) => message.type === "room-watching");
+  const spectator = (await clients[4].next((message) => message.type === "game-state")).state;
+  assert.ok(spectator.players.every((player) => player.hand.length === 7));
+  const playing = await Promise.all(clients.slice(0, 4).map(async (client) => (
+    (await client.next((message) => message.type === "game-state" && message.state.phase === "play")).state
+  )));
+  const ownerIndex = playing.findIndex((snapshot) => snapshot.you === snapshot.turnPlayerId);
+  const card = playing[ownerIndex].players.find((player) => player.id === playing[ownerIndex].you).hand[0];
+  clients[ownerIndex].send("room-action", { payload: { action: "play", cardIndex: 0 } });
+  const guessers = clients.slice(0, 4).filter((_, index) => index !== ownerIndex);
+  await Promise.all(guessers.map((client) => client.next((message) => message.type === "game-state" && message.state.phase === "guess")));
+  guessers[0].send("room-action", { payload: { action: "guess", guess: card } });
+  const pending = await guessers[1].next((message) => message.type === "game-state" && message.state.phase === "guess" && message.state.guessCount === 1);
+  assert.equal(pending.state.guessCount, 1);
+  guessers[1].send("room-action", { payload: { action: "guess", guess: card } });
+  guessers[2].send("room-action", { payload: { action: "guess", guess: card } });
+  const result = await clients[ownerIndex].next((message) => message.type === "game-state" && message.state.phase === "result");
+  assert.equal(result.state.lastResult.outcomes.length, 3);
+  const next = await clients[ownerIndex].next((message) => message.type === "game-state" && message.state.phase === "play" && message.state.round === 2);
+  assert.notEqual(next.state.turnPlayerId, playing[ownerIndex].turnPlayerId);
 });

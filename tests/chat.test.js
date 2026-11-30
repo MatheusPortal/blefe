@@ -169,7 +169,7 @@ test("mesa de espera mostra adversário e cancela a contagem quando ele sai", as
   assert.equal(elements.get("#waiting-peer-name").textContent, "Bia");
   assert.match(elements.get("#waiting-status").textContent, /5 s/);
   socket.emit({ type: "lobby-update", room: { name: "Mesa", players: [own] } });
-  assert.match(elements.get("#waiting-status").textContent, /outro jogador/);
+  assert.match(elements.get("#waiting-status").textContent, /Aguardando 1 jogador/);
 });
 
 test("eventos de conexão anteriores e posteriores ao início aparecem uma vez no chat", async () => {

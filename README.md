@@ -1,6 +1,6 @@
 # Blefe de Mesa
 
-Jogo de cartas para navegador, feito com HTML, CSS, JavaScript e Canvas. É possível jogar offline contra Lore, a IA, ou online em salas de 2 jogadores.
+Jogo de cartas para navegador, feito com HTML, CSS, JavaScript e Canvas. É possível jogar offline contra Lore, a IA, ou online em salas de 2 jogadores e em uma mesa de teste para 4 pessoas.
 
 ## Como iniciar
 
@@ -17,7 +17,7 @@ npm ci
 npm start
 ```
 
-Abra `http://localhost:10000` em dois navegadores ou dispositivos. Na entrada, escolha um avatar e continue com nickname de visitante ou entre na sua conta. Em **Online**, clique em uma sala disponível para entrar ou em uma sala em jogo para assistir. Salas cheias aguardando o início aparecem como **Iniciando**. Espectadores veem as cartas viradas e os eventos posteriores à entrada, sem jogar nem enviar mensagens no chat. O servidor mantém três mesas competitivas disponíveis; elas exigem contas de ambos os jogadores, mas podem ser assistidas por visitantes. A partida começa automaticamente cinco segundos após a entrada do segundo jogador; se alguém sair, a contagem é cancelada. A lista informa a quantidade de conexões ativas. Se alguém sair ou se desconectar durante a partida, o chat informa o abandono e o vencedor.
+Abra `http://localhost:10000` nos navegadores ou dispositivos. Na entrada, escolha um avatar e continue com nickname de visitante ou entre na sua conta. Em **Online**, clique em uma sala disponível para entrar ou em uma sala em jogo para assistir. Salas cheias aguardando o início aparecem como **Iniciando**. Espectadores veem as mãos de todos abertas e os eventos posteriores à entrada, sem jogar nem enviar mensagens no chat; eles podem compartilhar as informações fora do jogo. O servidor mantém três mesas competitivas para duas contas e uma mesa casual de teste para quatro pessoas, sem ranking. A partida começa automaticamente cinco segundos após a sala ficar cheia; se alguém sair, a contagem é cancelada. A lista informa a quantidade de conexões ativas.
 
 Os 50 avatares ilustrados combinam dez personagens com cinco estilos. A escolha de visitantes vale enquanto a página estiver aberta; a escolha de contas é salva no perfil e aparece para os demais jogadores na espera e na partida.
 
@@ -39,12 +39,13 @@ Para testar os cards do chat e uma partida online completa, execute `node --test
 - Cada jogador começa com 5 vidas e 7 cartas sorteadas.
 - O baralho tem 42 cartas: 5 de cada um dos 8 animais e 1 de cada carta especial. Cada jogador recebe 7, e as 28 restantes ficam disponíveis na mesa.
 - No modo online, um jogador joga por turno e todos os demais adivinham simultaneamente.
-- Suas cartas ficam abertas em leque na parte inferior. Passe o mouse para ampliá-las e ver os efeitos em indicadores como nos cards das regras; clique para jogar. Ao adivinhar, a mão se recolhe para o lado. As cartas da IA ficam viradas para baixo no topo.
+- Suas cartas ficam abertas em leque na parte inferior. Passe o mouse para ampliá-las e ler as histórias e efeitos das regras; clique para jogar. Ao adivinhar, a mão se recolhe para o lado. As cartas dos adversários ficam viradas para baixo para os jogadores e abertas para os espectadores.
+- Na mesa de quatro pessoas, as cartas laterais ficam orientadas para seus jogadores, e cada avatar mantém os indicadores de vida, escudo e sorte.
 - A carta jogada fica virada para baixo no centro até o palpite e é revelada no mesmo lugar, sobre a pilha crescente de cartas já reveladas.
 - Vida (vermelho), escudo (azul) e sorte (amarelo) ficam em uma roda segmentada ao redor do avatar de cada jogador; cada atributo tem limite de 5. O cronômetro e a rodada ficam em lados opostos da mesa, e o ícone de sorte aparece próximo à mão durante o palpite.
 - As cartas da mão e as escolhas do Coringa podem ser identificadas e acionadas por teclado ou leitor de tela.
 - As opções de palpite formam um leque de cartas. Ao lado da mesa, o chat exibe eventos do sistema, da conexão e resultados das cartas em cards; no modo offline, funciona como log sem envio de mensagens.
-- O canvas usa a densidade de pixels do aparelho para manter os gráficos nítidos. A mesa se adapta a telas menores e pode ser jogada em celulares.
+- A mesa ocupa a largura disponível no celular e usa uma resolução de canvas limitada para reduzir o custo de renderização.
 - Cada partida sorteia uma das três mesas: verde, azul ou vinho. No online, os dois jogadores veem a mesma mesa.
 - As jogadas emitem o mesmo som, sem revelar a identidade da carta antes do palpite; o áudio pode ser desligado. Ganhos e perdas de vida, sorte e escudos são destacados junto aos indicadores dos jogadores.
 - No online, a mão adversária permanece no topo, inclusive durante a seleção de cartas do Coringa. Em telas pequenas, a mesa se ajusta à altura disponível; a página pode ser rolada quando necessário.
@@ -61,6 +62,7 @@ Para testar os cards do chat e uma partida online completa, execute `node --test
 - Tartaruga: um palpite certo recupera 1 vida ou, com vida cheia, dá 1 escudo.
 - Troca: em erro, as mãos são trocadas automaticamente na rodada. Se for a última carta de quem jogou, a vitória acontece antes da troca. Em acerto, não há troca.
 - Coringa: em erro, quem jogou ganha 1 vida e 1 escudo. Clique em até 2 cartas no leque adversário para revelá-las, escolha 1 delas e depois uma carta própria para trocá-las. Se o adversário tiver somente 1 carta, revele essa carta. Se o Coringa for sua última carta, você vence antes da troca.
+- Na mesa de quatro pessoas, todos os outros jogadores ativos adivinham simultaneamente. Os efeitos são aplicados na ordem em que os palpites chegam; a Troca é aplicada a cada erro e o Coringa permite uma troca com o primeiro adversário elegível que errar. Na abertura, o maior dado decide; empates no maior valor são novamente sorteados.
 - Cada ação online tem limite de 40 segundos. Se o tempo acabar, a ação é escolhida automaticamente.
 - Os avisos de resultado aparecem abaixo da mesa; após 2,4 segundos, a próxima jogada começa automaticamente. Ao fim da partida, a mesa mostra o resultado e o botão para jogar novamente.
 - Vence quem ficar sem cartas na mão ou deixar a vida do adversário em zero.
@@ -73,7 +75,7 @@ Quando o servidor está disponível, essas observações são compartilhadas ent
 
 ## Modo online e implantação
 
-O servidor Node.js também oferece `GET /health`, mesas competitivas e salas casuais de 2 jogadores e um jogo autoritativo por WebSocket. Cada cliente recebe apenas a própria mão; o adversário vê somente a contagem de cartas.
+O servidor Node.js também oferece `GET /health`, mesas competitivas e salas casuais de 2 jogadores, uma mesa de teste de 4 jogadores e um jogo autoritativo por WebSocket. Cada jogador recebe apenas a própria mão; espectadores recebem todas as mãos. Não use o modo espectador quando for necessário manter as mãos secretas de todos os participantes.
 
 Para publicar o modo online no Render, use o Blueprint definido em `render.yaml` (serviço Docker). O Render define a variável `PORT` automaticamente. A publicação estática no Netlify continua possível para o modo offline, mas não inclui o matchmaking online sem um servidor de sinalização.
 

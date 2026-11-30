@@ -401,25 +401,52 @@ button { font: inherit; }
 }
 
 .match-header {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: 12px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
 }
-.spectator-indicator { position: absolute; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 11px; }
+.spectator-indicator { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); color: var(--muted); font-size: 11px; }
 .spectator-indicator[hidden] { display: none; }
 
 .player-hud {
-  position: relative;
-  width: clamp(72px, 7vw, 90px);
+  position: absolute;
+  left: 6%;
+  bottom: 8%;
+  width: clamp(50px, 6vw, 72px);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
   justify-self: start;
 }
 .player-hud[hidden] { display: none; }
-.opponent-hud { justify-self: end; }
+.opponent-hud { left: 6%; top: 8%; bottom: auto; }
+.side-hud { display: none; }
+.hud-name { display: none; }
+.player-hud.is-eliminated { opacity: .45; }
+.has-four-players .player-hud:not([hidden]) {
+  display: grid;
+  width: 7%;
+  min-width: 0;
+  left: 12.3%;
+  top: 81.2%;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+.has-four-players .opponent-hud:not([hidden]) { left: 20.5%; top: 13.3%; }
+.has-four-players .seat-2:not([hidden]) { left: 92%; top: 21%; }
+.has-four-players .seat-3:not([hidden]) { left: 8%; top: 21%; }
+.has-four-players .hud-name {
+  display: block;
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  max-width: 130px;
+  transform: translateX(-50%);
+  color: var(--text);
+  font-size: clamp(8px, .75vw, 11px);
+  white-space: nowrap;
+}
 .hud-wheel { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .hud-wheel circle { fill: none; stroke-width: 7; }
 .hud-track { stroke-dasharray: 16 4 16 4 16 4 16 4 16 204; opacity: .2; }
@@ -1006,7 +1033,11 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
   .topbar { flex-wrap: wrap; }
   .brand-area { gap: 5px; }
   .app-version, .version-status, .version-update { font-size: 9px; }
-  .player-hud { width: 64px; }
+  .player-hud { width: 13%; }
+  .has-four-players .player-hud:not([hidden]) { width: 10%; left: 12.2%; top: 77.6%; }
+  .has-four-players .opponent-hud:not([hidden]) { left: 11.8%; top: 9.5%; }
+  .has-four-players .seat-2:not([hidden]) { left: 88.2%; top: 20.7%; }
+  .has-four-players .seat-3:not([hidden]) { left: 11.8%; top: 20.7%; }
   .hud-avatar { font-size: 19px; }
   .brand { font-size: 10px; }
   .brand-mark { width: 25px; height: 25px; }
@@ -1015,7 +1046,7 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
   .main-menu { min-height: 72vh; padding: 20px 4px; }
   .game-shell { gap: 8px; padding: 8px 0 0; }
   .table-wrap {
-    width: min(100%, max(200px, calc(51.316svh - 110px)));
+    width: 100%;
     aspect-ratio: 780 / 1520;
     margin: 0 auto;
     border-radius: 7px;
@@ -1052,7 +1083,6 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
 }
 
 @media (max-width: 900px) {
-  .match-header { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .game-workspace { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
   .game-chat-widget:not(.is-minimized) { height: 240px; }
 }

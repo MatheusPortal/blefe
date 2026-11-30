@@ -121,7 +121,7 @@ function roomSummary(room) {
     name: room.name,
     hostId: room.hostId,
     playerCount: room.players.size,
-    maxPlayers: 2,
+    maxPlayers: room.maxPlayers || 2,
     status: room.status,
     ranked: Boolean(room.ranked),
     competitive: Boolean(room.competitive),
@@ -147,6 +147,14 @@ function maintainCompetitiveRooms() {
     };
     rooms.set(room.id, room);
     available.push(room);
+  }
+  if (![...rooms.values()].some((room) => room.testRoom && room.status === "lobby")) {
+    const room = {
+      id: randomUUID(), name: "Mesa teste · 4 jogadores", hostId: null,
+      players: new Map(), status: "lobby", createdAt: Date.now(), game: null, timer: null,
+      maxPlayers: 4, testRoom: true, ranked: false, competitive: false
+    };
+    rooms.set(room.id, room);
   }
 }
 
@@ -184,12 +192,12 @@ function relayLobby(room) {
 }
 
 function scheduleLobbyStart(room) {
-  if (room.lobbyStartTimer || room.status !== "lobby" || room.players.size !== 2) return;
+  if (room.lobbyStartTimer || room.status !== "lobby" || room.players.size !== (room.maxPlayers || 2)) return;
   room.startsAt = Date.now() + 5000;
   room.lobbyStartTimer = setTimeout(() => {
     room.lobbyStartTimer = null;
     room.startsAt = null;
-    if (room.status !== "lobby" || room.players.size !== 2 || !rooms.has(room.id)) return;
+    if (room.status !== "lobby" || room.players.size !== (room.maxPlayers || 2) || !rooms.has(room.id)) return;
     try {
       startRoomGame(room);
     } catch (error) {
@@ -247,7 +255,7 @@ function detachPeer(room, peer, reason) {
     if (room.lobbyStartTimer) clearTimeout(room.lobbyStartTimer);
     room.lobbyStartTimer = null;
     room.startsAt = null;
-    if (room.players.size === 0 && !room.competitive) rooms.delete(room.id);
+    if (room.players.size === 0 && !room.competitive && !room.testRoom) rooms.delete(room.id);
     else relayLobby(room);
     broadcastRooms();
     return;
@@ -369,7 +377,7 @@ function startRoomGame(room) {
   logEvent("room-started", { roomId: room.id, players: players.length });
 }
 
-function gamePlayerList(game, recipientId) {
+function gamePlayerList(game, recipientId, spectator = false) {
   return game.turnOrder.map((id) => game.players.get(id)).map((player) => ({
     id: player.id,
     nickname: player.nickname,
@@ -378,7 +386,7 @@ function gamePlayerList(game, recipientId) {
     shields: player.shields,
     luck: player.luck,
     handCount: player.hand.length,
-    hand: player.id === recipientId ? [...player.hand] : undefined,
+    hand: spectator || player.id === recipientId ? [...player.hand] : undefined,
     eliminated: !player.alive
   }));
 }
@@ -388,6 +396,7 @@ function broadcastGame(room, phase = room.game?.phase, recipient = null) {
   if (!game) return;
   const recipients = recipient ? [recipient] : [...room.players.values(), ...(room.spectators?.values() || [])];
   for (const peer of recipients) {
+    const spectator = Boolean(room.spectators?.has(peer.publicId));
     const snapshot = {
       roomId: room.id,
       phase,
@@ -432,9 +441,9 @@ function broadcastGame(room, phase = room.game?.phase, recipient = null) {
       winnerId: game.winnerId,
       rematchRequests: [...(room.rematchRequests || [])],
       extraDeckCount: game.deck.length,
-      players: gamePlayerList(game, peer.publicId),
+      players: gamePlayerList(game, peer.publicId, spectator),
       you: peer.publicId,
-      spectator: Boolean(room.spectators?.has(peer.publicId))
+      spectator
     };
     send(peer.socket, { type: "game-state", state: snapshot });
   }
@@ -608,7 +617,7 @@ function resolveEffect(game, type, owner, guesser, correct) {
     owner.hp += healed;
     result.ownerShields = gainShield(owner, 1);
     result.ownerHp = healed;
-    if (guesser.hand.length > 0 && owner.hand.length > 0) {
+    if (!game.jokerSelection && guesser.hand.length > 0 && owner.hand.length > 0) {
       result.jokerPending = true;
       game.jokerSelection = {
         ownerId: owner.id,
@@ -763,7 +772,8 @@ function resolveOpening(room) {
   const game = room.game;
   clearDeadlineTimer(game);
   if (!game.publicDiscards.length) game.publicDiscards.push(game.activeCard);
-  const correct = [...game.players.values()].filter((player) => game.guesses.get(player.id) === game.activeCard);
+  const activePlayers = [...game.players.values()].filter((player) => player.alive);
+  const correct = activePlayers.filter((player) => game.guesses.get(player.id) === game.activeCard);
   if (correct.length === 1) {
     game.turnPlayerId = correct[0].id;
     game.phase = "setup-result";
@@ -772,6 +782,7 @@ function resolveOpening(room) {
     broadcastGame(room, "setup-result");
     room.timer = setTimeout(() => {
       if (room.status !== "playing") return;
+      if (!game.players.get(game.turnPlayerId)?.alive) game.turnPlayerId = nextAliveId(game, game.turnPlayerId);
       game.phase = "play";
       game.opening = false;
       game.activeCard = null;
@@ -784,18 +795,19 @@ function resolveOpening(room) {
   }
   game.phase = "dice-roll";
   game.tableCard = game.activeCard;
-  game.dice = Object.fromEntries([...game.players.values()].map((player) => [player.id, 1 + Math.floor(Math.random() * 6)]));
+  game.dice = Object.fromEntries(activePlayers.map((player) => [player.id, 1 + Math.floor(Math.random() * 6)]));
   const values = Object.values(game.dice);
-  if (values[0] === values[1]) {
+  const highest = Math.max(...values);
+  if (values.filter((value) => value === highest).length > 1) {
     broadcastGame(room, "dice-roll");
     room.timer = setTimeout(() => resolveOpening(room), 700);
     return;
   }
-  const winnerIndex = values[0] > values[1] ? 0 : 1;
-  game.turnPlayerId = game.turnOrder[winnerIndex];
+  game.turnPlayerId = activePlayers.find((player) => game.dice[player.id] === highest).id;
   broadcastGame(room, "dice-roll");
   room.timer = setTimeout(() => {
     if (room.status !== "playing") return;
+    if (!game.players.get(game.turnPlayerId)?.alive) game.turnPlayerId = nextAliveId(game, game.turnPlayerId);
     game.phase = "play";
     game.opening = false;
     game.activeCard = null;
@@ -808,10 +820,27 @@ function resolveOpening(room) {
 function advanceIfNeeded(room) {
   const game = room.game;
   if (!game || room.status !== "playing") return;
+  if (game.jokerSelection && (!game.players.get(game.jokerSelection.ownerId)?.alive
+    || !game.players.get(game.jokerSelection.targetId)?.alive)) {
+    game.jokerSelection = null;
+    game.phase = "result";
+    clearDeadlineTimer(game);
+    scheduleNextTurn(room);
+    return;
+  }
   if (game.phase === "setup-guess") {
     const expected = [...game.players.values()].filter((player) => player.alive);
     if (expected.every((player) => game.guesses.has(player.id))) resolveOpening(room);
   } else if (game.phase === "guess") {
+    if (!game.players.get(game.turnPlayerId)?.alive) {
+      clearDeadlineTimer(game);
+      game.publicDiscards.push(game.activeCard);
+      game.tableCard = game.activeCard;
+      game.phase = "result";
+      game.guesses.clear();
+      scheduleNextTurn(room);
+      return;
+    }
     const expected = [...game.players.values()].filter((player) => player.alive && player.id !== game.turnPlayerId);
     if (expected.length === 0 || expected.every((player) => game.guesses.has(player.id))) resolveRound(room);
   } else if (game.phase === "play" && !game.players.get(game.turnPlayerId)?.alive) {
@@ -832,7 +861,7 @@ function handleRoomAction(peer, action) {
     room.rematchRequests ||= new Set();
     room.rematchRequests.add(peer.publicId);
     if (room.lore) room.rematchRequests.add(room.lore.publicId);
-    if (room.rematchRequests.size === room.players.size && room.players.size === 2) {
+    if (room.rematchRequests.size === room.players.size && room.players.size === (room.maxPlayers || 2)) {
       room.rematchRequests.clear();
       startRoomGame(room);
       return;
@@ -1079,7 +1108,7 @@ async function handleMessage(peer, message) {
     const avatar = account?.avatar ?? message.avatar ?? 1;
     if (!globalThis.BlefeAvatars.isValid(avatar)) throw new Error("Avatar inválido.");
     if (!nickname) throw new Error("Use um nickname de 2 a 18 caracteres.");
-    if (room.players.size >= 2) throw new Error("A sala está cheia.");
+    if (room.players.size >= (room.maxPlayers || 2)) throw new Error("A sala está cheia.");
     if (account && [...room.players.values()].some((member) => member.accountId === account.id)) throw new Error("Essa conta já está na sala.");
     if ([...room.players.values()].some((member) => member.nickname.toLowerCase() === nickname.toLowerCase())) {
       throw new Error("Esse nickname já está em uso na sala.");

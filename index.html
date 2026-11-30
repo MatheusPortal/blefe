@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d35">
-  <meta name="application-version" content="1.5.0">
+  <meta name="application-version" content="1.6.0">
   <title>Blefe de Mesa — Cartas & Estratégia</title>
-  <link rel="stylesheet" href="style.css?v=1.5.0">
+  <link rel="stylesheet" href="style.css?v=1.6.0">
 </head>
 <body>
   <main class="app">
@@ -125,6 +125,9 @@
     </section>
 
     <section class="game-shell" id="game-shell" aria-label="Jogo de cartas" hidden>
+      <div class="game-workspace">
+        <div class="table-wrap">
+          <canvas id="game-canvas" width="1100" height="660" tabindex="0" aria-label="Mesa do duelo: passe o mouse para ver o efeito e clique para jogar" title="Setas verdes indicam quem joga; azuis indicam quem adivinha."></canvas>
       <header class="match-header" aria-label="Informações da partida">
         <span class="spectator-indicator" id="spectator-indicator" hidden>Assistindo</span>
         <section class="player-hud" id="own-hud" role="img" aria-label="Seus atributos" hidden>
@@ -134,6 +137,7 @@
             <g class="hud-luck" transform="rotate(150 50 50)"><circle class="hud-track" cx="50" cy="50" r="42" pathLength="300"/><circle class="hud-value" data-stat="luck" cx="50" cy="50" r="42" pathLength="300"/></g>
           </svg>
           <span class="hud-avatar" aria-hidden="true"></span>
+          <span class="hud-name" aria-hidden="true"></span>
         </section>
         <section class="player-hud opponent-hud" id="opponent-hud" role="img" aria-label="Atributos do adversário" hidden>
           <svg class="hud-wheel" viewBox="0 0 100 100" aria-hidden="true">
@@ -142,11 +146,9 @@
             <g class="hud-luck" transform="rotate(150 50 50)"><circle class="hud-track" cx="50" cy="50" r="42" pathLength="300"/><circle class="hud-value" data-stat="luck" cx="50" cy="50" r="42" pathLength="300"/></g>
           </svg>
           <span class="hud-avatar" aria-hidden="true"></span>
+          <span class="hud-name" aria-hidden="true"></span>
         </section>
       </header>
-      <div class="game-workspace">
-        <div class="table-wrap">
-          <canvas id="game-canvas" width="1100" height="660" tabindex="0" aria-label="Mesa do duelo: passe o mouse para ver o efeito e clique para jogar"></canvas>
           <div class="accessible-cards sr-only" id="accessible-cards" aria-label="Cartas da partida"></div>
           <div class="round-indicator" id="round-indicator" aria-label="Rodada atual">
             <span id="round-label">Abertura</span>
@@ -440,11 +442,11 @@
     <p class="online-status" id="account-status" role="status" aria-live="polite"></p>
   </dialog>
 
-  <script src="avatars.js?v=1.5.0"></script>
-  <script src="ranking-client.js?v=1.5.0"></script>
-  <script src="online.js?v=1.5.0"></script>
-  <script src="ai-policy.js?v=1.5.0"></script>
-  <script src="game.js?v=1.5.0"></script>
-  <script src="version-check.js?v=1.5.0"></script>
+  <script src="avatars.js?v=1.6.0"></script>
+  <script src="ranking-client.js?v=1.6.0"></script>
+  <script src="online.js?v=1.6.0"></script>
+  <script src="ai-policy.js?v=1.6.0"></script>
+  <script src="game.js?v=1.6.0"></script>
+  <script src="version-check.js?v=1.6.0"></script>
 </body>
 </html>

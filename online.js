@@ -396,8 +396,8 @@
     waitingPeerAvatar.classList.toggle("is-loading", !opponent);
     if (window.BlefeAvatars.isValid(opponent?.avatar)) window.BlefeAvatars.render(waitingPeerAvatar, opponent.avatar);
     else waitingPeerAvatar.textContent = opponent ? opponent.nickname.slice(0, 1).toUpperCase() : "";
-    waitingPeerName.textContent = opponent?.nickname || "Aguardando adversário";
-    waitingPeerStatus.textContent = opponent ? "Pronto para jogar" : "Procurando jogador";
+    waitingPeerName.textContent = players.filter((player) => player.id !== publicId).map((player) => player.nickname).join(", ") || "Aguardando adversário";
+    waitingPeerStatus.textContent = `${players.length}/${room.maxPlayers || 2} jogadores`;
     if (lobbyCountdown !== null) window.clearInterval(lobbyCountdown);
     lobbyCountdown = null;
     if (room.startsAt && room.serverTime) {
@@ -409,9 +409,9 @@
       updateCountdown();
       lobbyCountdown = window.setInterval(updateCountdown, 250);
     } else {
-      waitingStatus.textContent = opponent
-        ? "Não foi possível iniciar. Saia e entre novamente."
-        : "A partida começará quando outro jogador entrar.";
+      waitingStatus.textContent = players.length < (room.maxPlayers || 2)
+        ? `Aguardando ${(room.maxPlayers || 2) - players.length} jogador(es).`
+        : "Não foi possível iniciar. Saia e entre novamente.";
     }
     logConnection(`Sala ${room.name}: ${players.length} jogador(es).`);
   }
@@ -546,7 +546,7 @@
     waitingRoom.hidden = true;
     lastRoomResultId = "";
     clearChat();
-    chatPeerName.textContent = watching ? "Assistindo" : "2 jogadores";
+    chatPeerName.textContent = watching ? "Assistindo" : `${activeRoom?.maxPlayers || 2} jogadores`;
     setChatAvailability(true, !watching);
     connectionChatActive = true;
     for (const event of connectionEvents) appendChatMessage("Sistema", event.text, false, true);

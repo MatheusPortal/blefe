@@ -11,6 +11,9 @@ const hudCode = source.slice(source.indexOf("  function updatePlayerHud("), sour
 const tableLayoutCode = source.slice(source.indexOf("  function getTableLayout("), source.indexOf("  function drawRoomTable("));
 const visualEffectCode = source.slice(source.indexOf("  function drawVisualEffect("), source.indexOf("  function drawExtraDeck("));
 const accessibleCardsCode = source.slice(source.indexOf("  function renderAccessibleCards("), source.indexOf("  function renderActions("));
+const spectatorHandCode = source.slice(source.indexOf("  function drawSpectatorHand("), source.indexOf("  function drawTableSurface("));
+const seatCode = source.slice(source.indexOf("  function roomSeatPosition("), source.indexOf("  function drawTurnArrows("));
+const opponentHitCode = source.slice(source.indexOf("  function getRevealedOpponentLayouts("), source.indexOf("  function getOpponentCardLayouts("));
 
 test("ícone de som alterna estado e nome acessível", () => {
   const code = source.slice(source.indexOf('  soundToggle.addEventListener("click"'), source.indexOf('  window.addEventListener("pointerdown"'));
@@ -37,6 +40,7 @@ test("carta jogada permanece no centro ao ser revelada, sobre a pilha", () => {
     const calls = [];
     const drawPile = vm.runInNewContext(`${pileCode}\ndrawDiscardPile`, {
       isMobileCanvas: () => mobile,
+      cardFlight: null,
       drawCard: (_ctx, x, y, card, width, height) => calls.push({ x, y, card, width, height })
     });
 
@@ -63,17 +67,59 @@ test("carta ampliada não encobre a carta central", () => {
   for (const mobile of [false, true]) {
     const centerX = mobile ? 390 : 550;
     const centerY = mobile ? 650 : 326;
-    const centralHeight = mobile ? 176 : 144;
+    const centralHeight = mobile ? 212 : 172;
+    const centralWidth = mobile ? 150 : 120;
     const geometry = vm.runInNewContext(`${geometryCode}\nhandCardGeometry`, {
       isMobileCanvas: () => mobile,
-      CARD_WIDTH: 116,
-      CARD_HEIGHT: 160,
+      CARD_WIDTH: 138,
+      CARD_HEIGHT: 190,
       canvasWidth: centerX * 2
     });
 
     const hovered = geometry({ x: centerX, y: mobile ? 1180 : 536, angle: 0 }, 1);
-    assert.ok(hovered.y - hovered.height / 2 >= centerY + centralHeight / 2);
+    assert.ok(hovered.y - hovered.height / 2 >= centerY + centralHeight / 2
+      || hovered.x - hovered.width / 2 >= centerX + centralWidth / 2
+      || hovered.x + hovered.width / 2 <= centerX - centralWidth / 2);
   }
+});
+
+test("espectador vê cartas abertas sem sobreposição em cada posição", () => {
+  for (const mobile of [false, true]) {
+    const calls = [];
+    const draw = vm.runInNewContext(`${seatCode}\n${spectatorHandCode}\ndrawSpectatorHand`, {
+      isMobileCanvas: () => mobile,
+      canvasWidth: mobile ? 780 : 1100,
+      drawCard: (_ctx, x, y, card, width, height, angle) => calls.push({
+        x: x + width / 2 - (angle ? height : width) / 2,
+        y: y + height / 2 - (angle ? width : height) / 2,
+        card, width: angle ? height : width, height: angle ? width : height, angle
+      })
+    });
+    for (let seat = 0; seat < 4; seat += 1) {
+      calls.length = 0;
+      draw(null, ["leao", "coelho", "vaca", "peixe", "tigre", "macaco", "elefante"], seat);
+      assert.equal(calls.length, 7);
+      assert.ok(calls.every((card) => card.card));
+      assert.ok(calls.every((card) => card.angle === (seat === 2 ? Math.PI / 2 : seat === 3 ? -Math.PI / 2 : 0)));
+      for (let i = 0; i < calls.length; i += 1) {
+        for (let j = i + 1; j < calls.length; j += 1) {
+          const a = calls[i], b = calls[j];
+          assert.ok(a.x + a.width <= b.x || b.x + b.width <= a.x
+            || a.y + a.height <= b.y || b.y + b.height <= a.y);
+        }
+      }
+    }
+  }
+});
+
+test("seleção do Coringa reconhece a área girada de cartas laterais", () => {
+  const hit = vm.runInNewContext(`${opponentHitCode}\nopponentCardAtPoint`, {
+    canvasWidth: 1100, isMobileCanvas: () => false, hoverOpponentCard: -1
+  });
+  const layout = [{ index: 0, x: 100, y: 300, width: 80, height: 112, angle: -Math.PI / 2 }];
+  const selection = { stage: "reveal", selectedIndices: [] };
+  assert.equal(hit(150, 300, layout, selection), 0);
+  assert.equal(hit(100, 350, layout, selection), -1);
 });
 
 test("indicador mostra somente a abertura ou a rodada atual", () => {
@@ -120,7 +166,7 @@ test("HUD mostra cinco segmentos por atributo e descreve os valores para leitore
     .map((selector) => [selector, { textContent: "", setAttribute(_name, value) { this.dashes = value; } }]));
   const hud = {
     querySelector: (selector) => elements[selector],
-    classList: { toggle(_name, active) { hud.active = active; } },
+    classList: { toggle(name, active) { if (name === "is-active") hud.active = active; } },
     setAttribute(_name, value) { this.label = value; }
   };
   const update = vm.runInNewContext(`${hudCode}\nupdatePlayerHud`);

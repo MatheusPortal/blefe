@@ -37,8 +37,8 @@
   const TURN_SECONDS = 40;
   const RESULT_PAUSE_SECONDS = 4;
   const OPENING_RESULT_PAUSE_MS = 2400;
-  const CARD_WIDTH = 116;
-  const CARD_HEIGHT = 160;
+  const CARD_WIDTH = 138;
+  const CARD_HEIGHT = 190;
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
   const accessibleCards = document.querySelector("#accessible-cards");
@@ -57,19 +57,14 @@
   const roundCountdownValue = document.querySelector("#round-countdown-value");
   const ownHud = document.querySelector("#own-hud");
   const opponentHud = document.querySelector("#opponent-hud");
+  const sideHuds = [];
   const spectatorIndicator = document.querySelector("#spectator-indicator");
   const rulesDialog = document.querySelector("#rules-dialog");
   const cardRuleDetails = new Map(Array.from(rulesDialog.querySelectorAll(".rules-card"), (card) => [
     card.querySelector("h4").textContent.trim(),
     Array.from(card.querySelectorAll(".rules-card-outcome"), (outcome) => ({
       heading: outcome.querySelector("h5").textContent.trim(),
-      rows: Array.from(outcome.querySelectorAll(".rules-effect-row"), (row) => ({
-        target: row.querySelector(".rules-effect-target").textContent.trim(),
-        chips: Array.from(row.querySelectorAll(".rules-chip"), (chip) => ({
-          text: chip.textContent.trim(),
-          tone: ["gain", "loss", "action", "neutral"].find((tone) => chip.classList.contains(`is-${tone}`))
-        }))
-      }))
+      story: outcome.querySelector(".rules-story").textContent.trim()
     }))
   ]));
   const soundToggle = document.querySelector("#sound-toggle");
@@ -110,8 +105,8 @@
   let roomSession = null;
   let roomState = null;
   let roomClockInterval = null;
-  let roomAnimationFrame = null;
-  let roomAnimationStarted = -Infinity;
+  let cardFlight = null;
+  let cardFlightFrame = null;
   let systemEventSequence = 0;
   let lastSystemEventId = 0;
   let globalLearning = createLocalLearningModel();
@@ -203,8 +198,9 @@
 
   function showMenuView() {
     clearGameTimers();
-    if (roomAnimationFrame) window.cancelAnimationFrame(roomAnimationFrame);
-    roomAnimationFrame = null;
+    if (cardFlightFrame !== null) window.cancelAnimationFrame(cardFlightFrame);
+    cardFlightFrame = null;
+    cardFlight = null;
     if (resultAnimationFrame) window.cancelAnimationFrame(resultAnimationFrame);
     resultAnimationFrame = null;
     state = null;
@@ -249,9 +245,6 @@
 
   function startOnlineRoom(session) {
     clearGameTimers();
-    if (roomAnimationFrame) window.cancelAnimationFrame(roomAnimationFrame);
-    roomAnimationFrame = null;
-    roomAnimationStarted = -Infinity;
     onlineRole = "room";
     onlineSession = null;
     onlineNames = null;
@@ -266,6 +259,10 @@
     const previous = roomState;
     onlineRole = "room";
     roomState = snapshot;
+    if (previous?.phase === "play" && snapshot.phase === "guess") {
+      const ownerIndex = [getRoomPlayer(), ...getRoomOpponents()].findIndex((player) => player?.id === snapshot.turnPlayerId);
+      startCardFlight(ownerIndex);
+    }
     if (previous && previous.phase !== snapshot.phase) {
       setHoverCard(-1);
       hoverOpponentCard = -1;
@@ -274,20 +271,6 @@
         && !previous.lastResult) {
         const outcome = snapshot.lastResult.outcomes.find((item) => item.guesserId === snapshot.you);
         if (outcome) playResultSound(outcome.correct);
-      }
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        roomAnimationStarted = performance.now();
-        if (roomAnimationFrame) window.cancelAnimationFrame(roomAnimationFrame);
-        const animate = () => {
-          if (!roomState || onlineRole !== "room") {
-            roomAnimationFrame = null;
-            return;
-          }
-          drawTable();
-          if (performance.now() - roomAnimationStarted < 420) roomAnimationFrame = window.requestAnimationFrame(animate);
-          else roomAnimationFrame = null;
-        };
-        roomAnimationFrame = window.requestAnimationFrame(animate);
       }
     }
     updateRoomClock();
@@ -396,6 +379,7 @@
 
   function appendSystemEvent(event) {
     if (!state) return;
+    gameShell.classList.remove("has-four-players");
     state.systemEvents.push(event);
     if (state.systemEvents.length > 40) state.systemEvents.shift();
     if (window.BlefeOnline) window.BlefeOnline.logGameEvent(event);
@@ -1033,6 +1017,7 @@
       player: getPlayerAttributes(state.players.player),
       ai: getPlayerAttributes(state.players.ai)
     };
+    startCardFlight(playerKey === "player" ? 0 : 1);
     player.hand.splice(cardIndex, 1);
     state.extraDiscard.push(type);
     if (playerKey === "ai" && type === "coringa") state.aiHasJoker = false;
@@ -1851,7 +1836,8 @@
       const position = selection.selectedIndices.indexOf(index);
       return { index, type: position < 0 ? null : revealedCards[position], selected: position >= 0 };
     }).filter((card) => selection.stage === "reveal" || card.selected);
-    const key = JSON.stringify([Boolean(room), ownHand, ownAction, selection?.stage, opponentCards]);
+    const spectatorHands = room && roomState.spectator ? roomState.players.map((player) => [player.nickname, player.hand]) : null;
+    const key = JSON.stringify([Boolean(room), ownHand, ownAction, selection?.stage, opponentCards, spectatorHands]);
     if (key === accessibleCardsKey) return;
     accessibleCardsKey = key;
     const hadFocus = accessibleCards.contains(document.activeElement);
@@ -1859,7 +1845,7 @@
 
     const ownGroup = document.createElement("div");
     ownGroup.setAttribute("role", "group");
-    ownGroup.setAttribute("aria-label", room && roomState.spectator ? "Cartas ocultas dos jogadores" : "Suas cartas");
+    ownGroup.setAttribute("aria-label", room && roomState.spectator ? `Cartas de ${getRoomPlayer().nickname}` : "Suas cartas");
     ownHand.forEach((type, index) => {
       const button = document.createElement("button");
       button.type = "button";
@@ -1876,6 +1862,21 @@
       ownGroup.append(button);
     });
     accessibleCards.append(ownGroup);
+    if (spectatorHands) {
+      for (const [nickname, hand] of spectatorHands.slice(1)) {
+        const group = document.createElement("div");
+        group.setAttribute("role", "group");
+        group.setAttribute("aria-label", `Cartas de ${nickname}`);
+        for (const type of hand || []) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.textContent = CARDS[type].name;
+          button.disabled = true;
+          group.append(button);
+        }
+        accessibleCards.append(group);
+      }
+    }
 
     if (opponentCards.length) {
       const opponentGroup = document.createElement("div");
@@ -1987,7 +1988,10 @@
     const avatar = element.querySelector(".hud-avatar");
     if (globalThis.BlefeAvatars?.isValid(player.avatar)) globalThis.BlefeAvatars.render(avatar, player.avatar);
     else avatar.textContent = Array.from(name.trim())[0]?.toLocaleUpperCase("pt-BR") || "?";
+    const nameLabel = element.querySelector(".hud-name");
+    if (nameLabel) nameLabel.textContent = name;
     element.classList.toggle("is-active", active);
+    element.classList.toggle("is-eliminated", Boolean(player.eliminated));
     element.setAttribute("aria-label", `${name}: vida ${player.hp} de 5, escudo ${player.shields} de 5, sorte ${player.luck} de 5${active ? ", vez de jogar" : ""}`);
     for (const [stat, value] of Object.entries({ hp: player.hp, shields: player.shields, luck: player.luck })) {
       const count = Math.max(0, Math.min(5, value));
@@ -2001,9 +2005,20 @@
       spectatorIndicator.hidden = !roomState.spectator;
       drawTable();
       const localPlayer = getRoomPlayer();
-      const opponent = getRoomOpponents()[0];
-      updatePlayerHud(ownHud, localPlayer, roomState.phase !== "finished" && roomState.turnPlayerId === localPlayer?.id);
-      updatePlayerHud(opponentHud, opponent, roomState.phase !== "finished" && roomState.turnPlayerId === opponent?.id);
+      const players = [localPlayer, ...getRoomOpponents()];
+      while (sideHuds.length < Math.max(0, players.length - 2)) {
+        const hud = opponentHud.cloneNode(true);
+        hud.removeAttribute("id");
+        hud.classList.remove("opponent-hud");
+        hud.classList.add("side-hud", `seat-${sideHuds.length + 2}`);
+        opponentHud.parentElement.append(hud);
+        sideHuds.push(hud);
+      }
+      [ownHud, opponentHud, ...sideHuds].forEach((hud, index) => {
+        const player = players[index];
+        updatePlayerHud(hud, player, roomState.phase !== "finished" && roomState.turnPlayerId === player?.id);
+      });
+      gameShell.classList.toggle("has-four-players", roomState.players.length > 2);
       updateRoundIndicator(roomState.round, roomState.opening);
       roundCountdown.hidden = !roomState.nextTurnAt;
       if (roomState.nextTurnAt) {
@@ -2027,7 +2042,7 @@
       tableRestartButton.hidden = roomState.phase !== "finished" || roomState.spectator;
       tableRestartButton.disabled = rematchRequested;
       tableRestartButton.textContent = rematchRequested
-        ? readyCount === 2 ? "Reiniciando..." : "Aguardando adversário..."
+        ? readyCount === roomState.players.length ? "Reiniciando..." : "Aguardando jogadores..."
         : "Pedir revanche";
       tableFooter.hidden = roomState.phase === "finished";
       restartButton.hidden = true;
@@ -2049,7 +2064,7 @@
         : roomState.phase === "setup-guess"
           ? "Palpite de abertura. Adivinhe a carta central."
           : roomState.phase === "joker-reveal"
-            ? "Coringa: escolha cartas da mão do adversário no topo da mesa."
+            ? "Coringa: escolha cartas na mão do adversário."
             : roomState.phase === "joker-select"
               ? "Coringa: escolha uma das cartas reveladas no leque adversário."
             : roomState.phase === "joker-swap"
@@ -2091,6 +2106,48 @@
       };
   }
 
+  function roomSeatPosition(index) {
+    const mobile = isMobileCanvas();
+    const centerY = mobile ? 650 : 326;
+    if (index === 0) return { x: canvasWidth / 2, y: mobile ? 1180 : 536 };
+    if (index === 1) return { x: canvasWidth / 2, y: mobile ? 250 : 88 };
+    return { x: index === 2 ? canvasWidth - (mobile ? 92 : 88) : (mobile ? 92 : 88), y: centerY };
+  }
+
+  function drawTurnArrows(ctx) {
+    const mobile = isMobileCanvas();
+    const room = roomState && onlineRole === "room";
+    const players = room ? [getRoomPlayer(), ...getRoomOpponents()] : [state.players.player, state.players.ai];
+    const guessing = room ? ["guess", "setup-guess"].includes(roomState.phase) : ["player-guess", "ai-guess", "setup-guess"].includes(state.phase);
+    ctx.save();
+    ctx.strokeStyle = guessing ? "#7ec9e8" : "#c9ef74";
+    ctx.lineWidth = mobile ? 5 : 3;
+    ctx.lineCap = "round";
+    players.forEach((player, index) => {
+      if (!player || player.eliminated) return;
+      const owner = room ? player.id === roomState.turnPlayerId : (index === 0 ? state.startingPlayer === "player" : state.startingPlayer === "ai");
+      const active = room
+        ? roomState.phase === "setup-guess" || (roomState.phase === "guess" ? !owner : roomState.phase === "play" && owner)
+        : state.phase === "setup-guess" || (["player-guess", "ai-guess"].includes(state.phase) ? !owner : ["player-play", "ai-play"].includes(state.phase) && owner);
+      if (!active) return;
+      const position = roomSeatPosition(index);
+      const dx = index === 2 ? 1 : index === 3 ? -1 : 0;
+      const dy = index === 0 ? 1 : index === 1 ? -1 : 0;
+      const offset = mobile ? 165 : 125;
+      const tipX = position.x - dx * offset;
+      const tipY = position.y - dy * offset;
+      const length = mobile ? 42 : 30;
+      ctx.beginPath();
+      ctx.moveTo(tipX - dx * length, tipY - dy * length);
+      ctx.lineTo(tipX, tipY);
+      ctx.moveTo(tipX - dx * 10 - dy * 8, tipY - dy * 10 - dx * 8);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tipX - dx * 10 + dy * 8, tipY - dy * 10 + dx * 8);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
   function drawRoomTable(ctx) {
       const mobile = isMobileCanvas();
       const width = canvasWidth;
@@ -2105,48 +2162,41 @@
       const own = getRoomPlayer();
       const opponents = getRoomOpponents();
       const opponent = opponents[0];
-      if (opponent) {
-        drawRoomOpponentHand(ctx, opponent);
-      }
+      opponents.forEach((player) => { if (!player.eliminated) drawRoomOpponentHand(ctx, player); });
 
-      const activeOwner = roomState.players.find((player) => player.id === roomState.turnPlayerId);
       const centerY = mobile ? 650 : 326;
       drawDiscardPile(ctx, width / 2, centerY, roomState.publicDiscards || [],
         ["setup-guess", "guess"].includes(roomState.phase));
-      ctx.fillStyle = "#dce9d7";
-      ctx.textAlign = "center";
-      ctx.font = `${mobile ? 15 : 10}px Consolas, monospace`;
-      ctx.fillText(
-        roomState.phase === "play"
-          ? `${activeOwner?.nickname || "Jogador"} joga`
-          : roomState.phase === "setup-guess" ? "PALPITE DE ABERTURA"
-          : roomState.phase === "setup-result" ? `${activeOwner?.nickname || "Jogador"} acertou e começa`
-          : roomState.phase === "dice-roll" ? "DESEMPATE NOS DADOS"
-          : roomState.phase === "guess" ? `Palpite · ${roomState.guessCount || 0} enviado(s)`
-          : roomState.phase === "joker-reveal" ? (roomState.jokerSelection?.ownerId === roomState.you
-            ? "CORINGA · REVELE CARTAS NO TOPO" : "O ADVERSÁRIO ESCOLHE CARTAS")
-          : roomState.phase === "joker-select" ? (roomState.jokerSelection?.ownerId === roomState.you
-            ? "ESCOLHA UMA CARTA REVELADA" : "O ADVERSÁRIO ESCOLHE UMA CARTA")
-          : roomState.phase === "joker-swap" ? (roomState.jokerSelection?.ownerId === roomState.you
-            ? "ESCOLHA SUA CARTA PARA TROCAR" : "O ADVERSÁRIO ESCOLHE UMA CARTA")
-            : roomState.phase === "finished" ? "PARTIDA ENCERRADA" : `Rodada ${roomState.round} · resultado`,
-        width / 2,
-        centerY + (mobile ? 120 : 96)
-      );
-
-      if (own && !own.eliminated) drawRoomHand(ctx, roomState.spectator ? Array(own.handCount).fill(null) : own.hand || []);
+      if (own && !own.eliminated) drawRoomHand(ctx, own.hand || []);
       drawRoomExtraDeck(ctx);
       drawRoomGuessMarkers(ctx);
+      drawTurnArrows(ctx);
+      drawCardFlight(ctx);
       if (roomState.phase === "dice-roll" && roomState.dice && own && opponent) {
-        const dice = getTableLayout(mobile).dice;
-        drawDie(ctx, dice.player.x, dice.player.y, roomState.dice[own.id]);
-        drawDie(ctx, dice.opponent.x, dice.opponent.y, roomState.dice[opponent.id]);
+        if (roomState.players.length > 2) {
+          [own, ...opponents].forEach((player, index) => {
+            if (!roomState.dice[player.id]) return;
+            const position = roomSeatPosition(index);
+            const x = index < 2 ? position.x + (index === 0 ? -1 : 1) * (mobile ? 190 : 170)
+              : position.x + (index === 2 ? -140 : 140);
+            const y = index === 0 ? centerY + (mobile ? 155 : 110)
+              : index === 1 ? centerY - (mobile ? 155 : 110) : position.y;
+            drawDie(ctx, x, y, roomState.dice[player.id]);
+          });
+        } else {
+          const dice = getTableLayout(mobile).dice;
+          drawDie(ctx, dice.player.x, dice.player.y, roomState.dice[own.id]);
+          drawDie(ctx, dice.opponent.x, dice.opponent.y, roomState.dice[opponent.id]);
+        }
       }
 
       function drawRoomExtraDeck(ctx) {
         const mobile = isMobileCanvas();
         const count = roomState.extraDeckCount || 0;
-        const { x, y, width: cardWidth, height: cardHeight } = getTableLayout(mobile).extra;
+        const extra = roomState.players.length > 2
+          ? { x: canvasWidth - (mobile ? 140 : 120), y: mobile ? 950 : 490, width: mobile ? 96 : 76, height: mobile ? 138 : 108 }
+          : getTableLayout(mobile).extra;
+        const { x, y, width: cardWidth, height: cardHeight } = extra;
         ctx.save();
         ctx.textAlign = "center";
         ctx.fillStyle = "rgba(226,238,221,.72)";
@@ -2180,8 +2230,10 @@
         for (const [playerId, guess] of Object.entries(guesses)) {
           const player = roomState.players.find((candidate) => candidate.id === playerId);
           if (!player || !CARD_TYPES.includes(guess)) continue;
-          const position = own?.id === playerId ? layout.player
-            : roomState.players.length === 2 ? layout.opponent : null;
+          const seat = [own, ...opponents].findIndex((candidate) => candidate?.id === playerId);
+          const seatPosition = roomSeatPosition(seat);
+          const position = seat === 0 ? layout.player : seat === 1 ? layout.opponent
+            : seat > 1 ? { x: seatPosition.x + (seat === 2 ? -layout.width - 35 : 35), y: seatPosition.y - layout.height / 2 } : null;
           if (!position) continue;
           drawCard(ctx, position.x, position.y, guess, layout.width, layout.height);
           ctx.fillStyle = "rgba(226,238,221,.78)";
@@ -2195,7 +2247,17 @@
 
   function getRoomOpponentCardLayouts(opponent) {
     const mobile = isMobileCanvas();
+    const seat = getRoomOpponents().findIndex((player) => player.id === opponent.id) + 1;
     const count = opponent.handCount || 0;
+    if (seat > 1) {
+      const position = roomSeatPosition(seat);
+      const spacing = count > 1 ? Math.min(mobile ? 38 : 25, (mobile ? 260 : 175) / (count - 1)) : 0;
+      return Array.from({ length: count }, (_, index) => ({
+        index, x: position.x, y: position.y + (index - (count - 1) / 2) * spacing,
+        width: mobile ? 100 : 80, height: mobile ? 140 : 112,
+        angle: seat === 2 ? Math.PI / 2 : -Math.PI / 2
+      }));
+    }
     const spacing = count > 1 ? Math.min(mobile ? 42 : 30, (mobile ? 460 : 520) / (count - 1)) : 0;
     const startX = canvasWidth / 2 - ((count - 1) * spacing) / 2;
     return Array.from({ length: count }, (_, index) => {
@@ -2209,6 +2271,10 @@
       && roomState.jokerSelection.targetId === opponent.id ? roomState.jokerSelection : null;
     const selectable = selection?.stage === "reveal";
     const layouts = getRoomOpponentCardLayouts(opponent);
+    if (roomState.spectator) {
+      drawSpectatorHand(ctx, opponent.hand || [], getRoomOpponents().findIndex((player) => player.id === opponent.id) + 1);
+      return;
+    }
     for (const layout of layouts) {
       const selected = selection?.selectedIndices.includes(layout.index);
       const hovered = selectable && hoverOpponentCard === layout.index && !selected;
@@ -2220,7 +2286,7 @@
         null,
         layout.width,
         layout.height,
-        0,
+        layout.angle || 0,
         selected || hovered
       );
     }
@@ -2249,7 +2315,11 @@
   }
 
   function drawRoomHand(ctx, hand) {
-      const compacted = ["setup-guess", "guess", "setup-result", "dice-roll"].includes(roomState.phase);
+      if (roomState.spectator) {
+        drawSpectatorHand(ctx, hand, 0);
+        return;
+      }
+      const compacted = !roomState.spectator && ["setup-guess", "guess", "setup-result", "dice-roll"].includes(roomState.phase);
       if (compacted) {
         const mobile = isMobileCanvas();
         const spacing = mobile ? 4 : 3;
@@ -2258,14 +2328,15 @@
         });
         return;
       }
+
       const layouts = getRoomCardLayouts(hand);
       const canPlay = (roomState.phase === "play" && roomState.turnPlayerId === roomState.you)
         || (roomState.phase === "joker-swap" && roomState.jokerSelection?.ownerId === roomState.you);
       for (const layout of layouts) {
-        if (canPlay && layout.index === hoverCard) continue;
+        if (layout.index === hoverCard) continue;
         drawHandCard(ctx, layout, 0);
       }
-      if (canPlay && hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
+      if (hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
       if (hand.length > 0) {
         ctx.fillStyle = "rgba(226,238,221,.76)";
         ctx.font = `${isMobileCanvas() ? 14 : 9}px Consolas, monospace`;
@@ -2276,6 +2347,27 @@
         canvasWidth / 2, isMobileCanvas() ? canvasHeight - 18 : 644);
       }
     }
+
+  function drawSpectatorHand(ctx, hand, seat) {
+    const mobile = isMobileCanvas();
+    const horizontal = seat < 2;
+    const cardWidth = mobile ? 68 : 60;
+    const cardHeight = mobile ? 96 : 84;
+    const perRow = horizontal ? Math.max(1, Math.floor((canvasWidth - 180) / (cardWidth + 3)))
+      : Math.max(1, Math.floor((mobile ? 500 : 310) / (cardWidth + 3)));
+    const position = roomSeatPosition(seat);
+    hand.forEach((type, index) => {
+      const row = Math.floor(index / perRow);
+      const count = Math.min(perRow, hand.length - row * perRow);
+      const column = index % perRow;
+      const x = horizontal ? position.x + (column - (count - 1) / 2) * (cardWidth + 3)
+        : position.x + (seat === 2 ? -1 : 1) * row * (cardHeight + 3);
+      const y = horizontal ? position.y + (seat === 0 ? -1 : 1) * row * (cardHeight + 3)
+        : position.y + (column - (count - 1) / 2) * (cardWidth + 3);
+      const angle = horizontal ? 0 : seat === 2 ? Math.PI / 2 : -Math.PI / 2;
+      drawCard(ctx, x - cardWidth / 2, y - cardHeight / 2, type, cardWidth, cardHeight, angle);
+    });
+  }
 
   function drawTableSurface(ctx) {
     const themeIndex = roomState && onlineRole === "room" ? roomState.tableTheme : state.tableTheme;
@@ -2353,20 +2445,8 @@
     drawGuessMarkers(ctx);
     drawVisualEffect(ctx);
 
-    const phaseText = state.phase === "setup-wait"
-      ? "AGUARDANDO ADVERSÁRIO"
-      : ["setup-guess", "setup-revealing", "setup-result", "dice-roll"].includes(state.phase)
-      ? state.phase === "dice-roll" ? "DESEMPATE" : "PALPITE DE ABERTURA"
-      : state.phase === "player-play" ? "SUA VEZ"
-        : state.phase === "player-guess" ? "SEU PALPITE"
-          : ["result", "game-over"].includes(state.phase) ? "REVELADA"
-            : state.phase === "dealing" ? "EMBARALHANDO"
-              : onlineRole
-                ? state.phase === "ai-play" ? "AGUARDANDO JOGADA"
-                  : state.phase === "ai-guess" ? "AGUARDANDO PALPITE"
-                    : "AGUARDANDO ADVERSÁRIO"
-                : `${state.players.ai.name.toUpperCase()} PENSA`;
-    drawPhaseLabel(ctx, phaseText, width / 2, 250, false);
+    drawTurnArrows(ctx);
+    drawCardFlight(ctx);
 
     if (state.phase === "dice-roll") drawDice(ctx);
 
@@ -2401,41 +2481,10 @@
     drawGuessMarkers(ctx);
     drawVisualEffect(ctx);
 
-    const phaseText = state.phase === "setup-wait"
-      ? "AGUARDANDO ADVERSÁRIO"
-      : ["setup-guess", "setup-revealing", "setup-result", "dice-roll"].includes(state.phase)
-      ? state.phase === "dice-roll" ? "DADOS" : "PALPITE DE ABERTURA"
-        : state.phase === "player-play" ? "SUA VEZ"
-          : state.phase === "player-guess" ? "SEU PALPITE"
-            : ["result", "game-over"].includes(state.phase) ? "REVELADA"
-              : state.phase === "dealing" ? "DISTRIBUINDO"
-                : onlineRole
-                  ? state.phase === "ai-play" ? "AGUARDANDO JOGADA"
-                    : state.phase === "ai-guess" ? "AGUARDANDO PALPITE"
-                      : "AGUARDANDO ADVERSÁRIO"
-                  : `${state.players.ai.name.toUpperCase()} PENSA`;
-    drawPhaseLabel(ctx, phaseText, width / 2, 480, true);
+    drawTurnArrows(ctx);
+    drawCardFlight(ctx);
 
     if (state.phase === "dice-roll") drawDice(ctx);
-  }
-
-  function drawPhaseLabel(ctx, text, x, y, mobile) {
-    ctx.save();
-    ctx.font = `${mobile ? 15 : 10}px Consolas, monospace`;
-    const width = Math.ceil(ctx.measureText(text).width) + (mobile ? 34 : 24);
-    const height = mobile ? 36 : 26;
-    ctx.fillStyle = "rgba(9, 27, 24, .72)";
-    roundRect(ctx, x - width / 2, y - height + (mobile ? 7 : 5), width, height, height / 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(201, 239, 116, .22)";
-    ctx.lineWidth = 1;
-    roundRect(ctx, x - width / 2, y - height + (mobile ? 7 : 5), width, height, height / 2);
-    ctx.stroke();
-    ctx.fillStyle = "#dce9d7";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, x, y - height / 2 + (mobile ? 7 : 5));
-    ctx.restore();
   }
 
   function drawVisualEffect(ctx) {
@@ -2520,7 +2569,8 @@
       return {
         ...original,
         x: canvasWidth / 2 + (position - (selection.selectedIndices.length - 1) / 2) * 104,
-        y: (isMobileCanvas() ? 250 : 88) + 70
+        y: (isMobileCanvas() ? 250 : 88) + 70,
+        angle: 0
       };
     }).filter(Boolean);
   }
@@ -2552,7 +2602,12 @@
         const layout = layouts[index];
         if (selection.selectedIndices.includes(layout.index)) continue;
         const offset = hoverOpponentCard === layout.index ? 12 : 0;
-        if (Math.abs(x - layout.x) <= layout.width / 2 && Math.abs(y - (layout.y - offset)) <= layout.height / 2) return layout.index;
+        const dx = x - layout.x;
+        const dy = y - (layout.y - offset);
+        const angle = layout.angle || 0;
+        const localX = dx * Math.cos(angle) + dy * Math.sin(angle);
+        const localY = -dx * Math.sin(angle) + dy * Math.cos(angle);
+        if (Math.abs(localX) <= layout.width / 2 && Math.abs(localY) <= layout.height / 2) return layout.index;
       }
     }
     return -1;
@@ -2648,10 +2703,10 @@
     if (compacted) return;
     const layouts = getPlayerCardLayouts();
     for (const layout of layouts) {
-      if (canPlay && layout.index === hoverCard) continue;
+      if (layout.index === hoverCard) continue;
       drawHandCard(ctx, layout, 0);
     }
-    if (canPlay && hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
+    if (hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
     if (state.players.player.hand.length > 0 && !compacted) {
       ctx.fillStyle = "rgba(226, 238, 221, .76)";
       ctx.font = `${mobile ? 14 : 9}px Consolas, monospace`;
@@ -2665,11 +2720,21 @@
   }
 
   function handCardGeometry(layout, progress) {
-    const width = CARD_WIDTH + ((isMobileCanvas() ? 270 : 180) - CARD_WIDTH) * progress;
-    const height = CARD_HEIGHT + ((isMobileCanvas() ? 390 : 240) - CARD_HEIGHT) * progress;
+    const width = CARD_WIDTH + ((isMobileCanvas() ? 330 : 260) - CARD_WIDTH) * progress;
+    const height = CARD_HEIGHT + ((isMobileCanvas() ? 500 : 390) - CARD_HEIGHT) * progress;
+    let x = Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x));
+    const y = layout.y - (isMobileCanvas() ? 170 : 76) * progress;
+    const centerY = isMobileCanvas() ? 650 : 326;
+    const centerHalfWidth = isMobileCanvas() ? 75 : 60;
+    const centerHalfHeight = isMobileCanvas() ? 106 : 86;
+    if (progress > .85 && y - height / 2 < centerY + centerHalfHeight
+      && x + width / 2 > canvasWidth / 2 - centerHalfWidth && x - width / 2 < canvasWidth / 2 + centerHalfWidth) {
+      x = layout.x < canvasWidth / 2 ? canvasWidth / 2 - centerHalfWidth - width / 2 - 4
+        : canvasWidth / 2 + centerHalfWidth + width / 2 + 4;
+    }
     return {
-      x: Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x)),
-      y: layout.y - (isMobileCanvas() ? 125 : 15) * progress,
+      x,
+      y,
       width,
       height,
       angle: layout.angle * (1 - progress)
@@ -2719,97 +2784,85 @@
     const openingGuess = ["setup-guess", "setup-revealing", "setup-wait"].includes(state.phase);
     const hidden = openingGuess || Boolean(state.pending);
     drawDiscardPile(ctx, centerX, centerY, state.publicDiscards, hidden);
-    ctx.fillStyle = "rgba(226, 238, 221, .72)";
-    ctx.font = `${mobile ? 14 : 10}px Consolas, monospace`;
-    const last = state.publicDiscards[state.publicDiscards.length - 1];
-    const label = openingGuess ? "CARTA DE ABERTURA" : hidden ? "CARTA JOGADA"
-      : last ? CARDS[last].name.toUpperCase() : "";
-    ctx.fillText(label, centerX, centerY + (mobile ? 113 : 91));
     ctx.restore();
   }
 
+  function startCardFlight(seat) {
+    if (cardFlightFrame !== null) window.cancelAnimationFrame(cardFlightFrame);
+    cardFlightFrame = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      cardFlight = null;
+      return;
+    }
+    cardFlight = { seat: Math.max(0, seat), started: performance.now() };
+    const animate = () => {
+      if (!cardFlight || (!state && !roomState)) {
+        cardFlightFrame = null;
+        return;
+      }
+      if (performance.now() - cardFlight.started >= 420) cardFlight = null;
+      drawTable();
+      cardFlightFrame = cardFlight ? window.requestAnimationFrame(animate) : null;
+    };
+    cardFlightFrame = window.requestAnimationFrame(animate);
+  }
+
+  function drawCardFlight(ctx) {
+    if (!cardFlight) return;
+    const mobile = isMobileCanvas();
+    const origin = roomSeatPosition(cardFlight.seat);
+    const progress = Math.min(1, (performance.now() - cardFlight.started) / 420);
+    const eased = 1 - (1 - progress) ** 3;
+    const x = origin.x + (canvasWidth / 2 - origin.x) * eased;
+    const y = origin.y + ((mobile ? 650 : 326) - origin.y) * eased;
+    const width = mobile ? 150 : 120;
+    const height = mobile ? 212 : 172;
+    drawCard(ctx, x - width / 2, y - height / 2, null, width, height, (1 - eased) * .15);
+  }
+
   function drawDiscardPile(ctx, centerX, centerY, cards, hidden) {
-    const width = isMobileCanvas() ? 124 : 100;
-    const height = isMobileCanvas() ? 176 : 144;
-    const visible = cards;
+    const width = isMobileCanvas() ? 150 : 120;
+    const height = isMobileCanvas() ? 212 : 172;
+    const visible = cards.slice(-8);
     visible.forEach((card, index) => {
       const depth = visible.length - index - 1 + (hidden ? 1 : 0);
       drawCard(ctx, centerX - width / 2 - depth * 1.1, centerY - height / 2 + depth,
         card, width, height, (index % 2 ? 1 : -1) * Math.min(depth * 0.025, 0.12));
     });
-    if (hidden) drawCard(ctx, centerX - width / 2, centerY - height / 2, null, width, height);
+    if (hidden && !cardFlight) drawCard(ctx, centerX - width / 2, centerY - height / 2, null, width, height);
   }
 
   function drawCardDetails(ctx, card, width, height) {
-    const scale = isMobileCanvas() ? 1.5 : 1;
-    const fontSize = 12.5 * scale;
-    const pad = 10 * scale;
-    const chipHeight = 20 * scale;
-    const gap = 3 * scale;
+    const scale = isMobileCanvas() ? 1.25 : 1;
+    const pad = 14 * scale;
     const maxWidth = width - pad * 2;
-    const colors = {
-      gain: ["#e1f3e7", "#226b45"],
-      loss: ["#fae4df", "#a23e35"],
-      neutral: ["#e8e8e0", "#57635d"],
-      action: ["#f3edce", "#6e601e"]
-    };
-    const iconText = (text) => text.replace("♥", "❤️").replace("⬡", "🛡️")
-      .replace("✦", "🍀").replace("▣", "🃏");
     ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
+    ctx.textBaseline = "top";
     ctx.fillStyle = "#24312b";
-    ctx.font = `${22 * scale}px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif`;
-    ctx.fillText(card.emoji, -width / 2 + pad, -height / 2 + 20 * scale);
-    ctx.font = `bold ${12 * scale}px 'Segoe UI', sans-serif`;
-    ctx.fillText(card.name.toUpperCase(), -width / 2 + pad + 29 * scale, -height / 2 + 20 * scale);
-    let y = -height / 2 + 36 * scale;
+    ctx.font = `${28 * scale}px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif`;
+    ctx.fillText(card.emoji, -width / 2 + pad, -height / 2 + pad);
+    ctx.font = `bold ${15 * scale}px 'Segoe UI', sans-serif`;
+    ctx.fillText(card.name.toUpperCase(), -width / 2 + pad + 38 * scale, -height / 2 + 20 * scale);
+    let y = -height / 2 + 58 * scale;
 
     for (const outcome of cardRuleDetails.get(card.name)) {
-      ctx.fillStyle = "#7a867d";
-      ctx.font = `bold ${10 * scale}px 'Segoe UI', sans-serif`;
+      ctx.fillStyle = "#477b52";
+      ctx.font = `bold ${12 * scale}px 'Segoe UI', sans-serif`;
       ctx.fillText(outcome.heading.toUpperCase(), -width / 2 + pad, y);
-      y += 12 * scale;
-      for (const row of outcome.rows) {
-        ctx.fillStyle = "#35443d";
-        ctx.font = `bold ${10 * scale}px 'Segoe UI', sans-serif`;
-        ctx.fillText(row.target, -width / 2 + pad, y);
-        y += 8 * scale;
-        let x = -width / 2 + pad;
-        ctx.font = `${fontSize}px 'Segoe UI', 'Segoe UI Emoji', sans-serif`;
-        for (const chip of row.chips) {
-          let text = iconText(chip.text);
-          if (chip.tone === "action") text = `${text.startsWith("Vida cheia") ? "🛡️" : "🔄"} ${text}`;
-          const lines = [];
-          let line = "";
-          for (const word of text.split(/\s+/)) {
-            const next = line ? `${line} ${word}` : word;
-            if (line && ctx.measureText(next).width > maxWidth - 10 * scale) {
-              lines.push(line);
-              line = word;
-            } else line = next;
-          }
-          if (line) lines.push(line);
-          const chipWidth = Math.min(maxWidth, Math.max(...lines.map((part) => ctx.measureText(part).width)) + 10 * scale);
-          const totalHeight = chipHeight + (lines.length - 1) * 14 * scale;
-          if (x + chipWidth > -width / 2 + pad + maxWidth) {
-            x = -width / 2 + pad;
-            y += chipHeight + gap;
-          }
-          const [background, foreground] = colors[chip.tone];
-          ctx.fillStyle = background;
-          roundRect(ctx, x, y, chipWidth, totalHeight, 5 * scale);
-          ctx.fill();
-          ctx.fillStyle = foreground;
-          lines.forEach((part, index) => ctx.fillText(part, x + 5 * scale, y + chipHeight / 2 + index * 14 * scale));
-          x += chipWidth + gap;
-          if (lines.length > 1) {
-            x = -width / 2 + pad;
-            y += totalHeight + gap - chipHeight;
-          }
-        }
-        y += chipHeight + 5 * scale;
+      y += 20 * scale;
+      ctx.fillStyle = "#35443d";
+      ctx.font = `${14 * scale}px 'Segoe UI', sans-serif`;
+      let line = "";
+      for (const word of outcome.story.split(/\s+/)) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(next).width > maxWidth) {
+          ctx.fillText(line, -width / 2 + pad, y);
+          y += 19 * scale;
+          line = word;
+        } else line = next;
       }
-      y += 3 * scale;
+      if (line) ctx.fillText(line, -width / 2 + pad, y);
+      y += 30 * scale;
     }
     ctx.textBaseline = "alphabetic";
   }
@@ -2818,9 +2871,11 @@
     ctx.save();
     ctx.translate(x + width / 2, y + height / 2);
     ctx.rotate(angle);
-    ctx.shadowColor = "rgba(0, 0, 0, .35)";
-    ctx.shadowBlur = highlighted ? 21 : 13;
-    ctx.shadowOffsetY = highlighted ? 10 : 6;
+    if (!isMobileCanvas()) {
+      ctx.shadowColor = "rgba(0, 0, 0, .35)";
+      ctx.shadowBlur = highlighted ? 21 : 13;
+      ctx.shadowOffsetY = highlighted ? 10 : 6;
+    }
     const face = ctx.createLinearGradient(-width / 2, -height / 2, width / 2, height / 2);
     face.addColorStop(0, type ? "#fffdf4" : "#294a42");
     face.addColorStop(type ? 0.62 : 0.55, type ? "#f0e9da" : "#22463d");
@@ -2852,6 +2907,13 @@
       roundRect(ctx, -width * .38, -height * .38, width * .76, height * .58, 8);
       ctx.fill();
       ctx.restore();
+      ctx.beginPath();
+      ctx.arc(0, -height * .09, width * .29, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,.48)";
+      ctx.fill();
+      ctx.strokeStyle = card.color;
+      ctx.lineWidth = Math.max(1, width * .012);
+      ctx.stroke();
       ctx.font = `${Math.max(11, Math.round(width * .16))}px 'Segoe UI Emoji', 'Apple Color Emoji', sans-serif`;
       ctx.fillText(card.emoji, -width * .31, -height * .31);
       ctx.fillStyle = "#24312b";
@@ -2870,7 +2932,7 @@
       ctx.save();
       roundRect(ctx, -width / 2 + 5, -height / 2 + 5, width - 10, height - 10, 7);
       ctx.clip();
-      for (let offset = -width; offset <= width; offset += 17) {
+      for (let offset = -width; offset <= width; offset += isMobileCanvas() ? 34 : 24) {
         ctx.beginPath();
         ctx.moveTo(-width / 2 + 10, offset);
         ctx.lineTo(width / 2 - 10, offset + 45);
@@ -2987,8 +3049,7 @@
 
   function handleCanvasPointerMove(event) {
     if (roomState && onlineRole === "room") {
-      const canChooseOwn = (roomState.phase === "play" && roomState.turnPlayerId === roomState.you)
-        || (roomState.phase === "joker-swap" && roomState.jokerSelection?.ownerId === roomState.you);
+      const canChooseOwn = !roomState.spectator && !["setup-guess", "guess", "setup-result", "dice-roll"].includes(roomState.phase);
       const nextHover = canChooseOwn
         ? getCardAtPointer(event)
         : -1;
@@ -3004,7 +3065,7 @@
       return;
     }
     const selectingJoker = state?.phase === "player-joker-select";
-    const nextHover = state?.phase === "player-play" || (selectingJoker && state.pendingJokerReveal?.stage === "swap")
+    const nextHover = state && !["player-guess", "setup-guess", "dealing"].includes(state.phase)
       ? getCardAtPointer(event) : -1;
     const nextOpponentHover = selectingJoker && state.pendingJokerReveal?.stage !== "swap" ? getOpponentCardAtPointer(event) : -1;
     if (hoverCard === nextHover && hoverOpponentCard === nextOpponentHover) return;
@@ -3121,7 +3182,7 @@
     const mobile = window.innerWidth <= 650;
     const width = mobile ? MOBILE_CANVAS_WIDTH : 1100;
     const height = mobile ? MOBILE_CANVAS_HEIGHT : 660;
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     if (canvasWidth === width && canvasHeight === height && canvasPixelRatio === pixelRatio) return;
     canvasWidth = width;
     canvasHeight = height;
