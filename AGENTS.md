@@ -1,0 +1,78 @@
+# AGENTS.md — Blefe de Mesa
+
+Guia de consulta para agentes. Leia antes de alterar o jogo e atualize ao final de cada mudança relevante.
+Idioma do produto, dos textos de interface e das respostas ao usuário: português do Brasil.
+
+## 1. O que existe no jogo
+
+**Blefe de Mesa** é um jogo de cartas de blefe com animais (Leão, Coelho, Vaca, Peixe, Tigre, Macaco, Elefante,
+Tartaruga) e cartas especiais (Troca, Coringa). Cada jogador joga uma carta virada e o adversário tenta adivinhar.
+Erros e acertos aplicam efeitos de vida, escudo, sorte e cartas (definidos em `CARD_TYPES` no `game.js`).
+
+### Modos
+- **Offline**: contra a IA (`ai-policy.js`, adversária "Lore"). Vitórias validadas com conta contam no ranking.
+- **Online**: salas por WebSocket (`/matchmaking`) com 2 a 4 jogadores.
+  - **Casual**: 4 salas fixas de 4 jogadores, nomes aleatórios (`CASUAL_ROOM_NAMES`), sem ranking.
+  - **Competitiva**: 3 salas de 2 jogadores, ranqueadas, nomes aleatórios (`COMPETITIVE_ROOM_NAMES`).
+  - **Criada pelo jogador**: nome, 2/3/4 jogadores e opção privada. Privadas têm código de 5 caracteres e não aparecem na lista.
+- **Ranking global**: top 20 por vitórias, com avatar; a linha do usuário logado é destacada. Exige conta (Supabase).
+- **Contas e avatares**: 50 avatares (`avatars.js`), perfil em `ranking-client.js`.
+- **Chat**, regras em diálogo, som, tema de mesa (6) e verso de carta (5) variados por partida.
+
+### Arquivos
+| Arquivo | Função |
+|---|---|
+| `index.html` | Todas as telas e diálogos; carrega scripts/CSS com `?v=<versão>` |
+| `style.css` | Todo o CSS e variáveis de tema |
+| `game.js` | Regras, canvas da mesa, cartas, temas (`TABLE_THEMES`), versos (`CARD_BACKS`), setas de turno |
+| `online.js` | Cliente online: lista de salas, lobby de espera, criar sala, entrar por código |
+| `server.js` | HTTP + WebSocket, salas, partidas, nomes de salas, API de conta/ranking |
+| `ranking.js` / `ranking-client.js` | Backend e UI de contas/ranking |
+| `avatars.js`, `ai-policy.js`, `version-check.js` | Avatares, IA, checagem de versão |
+| `tests/*.test.js` | Testes (`node:test`) |
+
+## 2. Identidade visual
+
+Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ruído, muito respiro, um único destaque por tela.
+
+- **Cores** (variáveis em `:root`): `--bg #173d35`, `--panel #18232e`, `--text #f3f5ef`, `--muted #9cabb2`,
+  `--lime #c9ef74` (destaque/ação primária), `--mint #78d5aa` (secundário), `--line` (bordas sutis).
+  Alerta/ouro: `#e7c967`. Erro: `#ef6c67`. Não introduzir novas cores sem necessidade.
+- **Tipografia**: Segoe UI; títulos com `letter-spacing: -.04em`; *eyebrows* em Consolas, caixa alta, tamanho pequeno.
+- **Formas**: cantos 10–14px em campos e cartões, 20px em painéis, pílulas para códigos; bordas de 1px com `--line`.
+- **Campos**: altura mínima 44–48px, fundo `rgba(5,15,16,.4)`, foco com borda `--lime`.
+- **Componentes padrão**: `.primary-button` (lime, ação principal), `.secondary-button` (mint translúcido),
+  `.utility-icon` (ícone 38px sem fundo), `.segmented` (escolha curta, ex.: nº de jogadores), `.switch-row` (liga/desliga),
+  `.room-list-item` (linha de sala), `.ranking-list` (linhas com posição, avatar, nome, vitórias).
+- **Lista de salas**: o texto de cada sala mostra tipo + vagas, ex.: `Casual · 1/4`, `Competitiva · 0/2`.
+- **Lobby de espera**: cartão central simples; avatar com anel; spinner lento (~2,6s por volta), nunca desligado por
+  `prefers-reduced-motion`.
+- **Mesa (canvas)**: mesa e cartas com tamanho da v1.5 (mão 116×160, oponente 94×132, hover ampliado). Cartas do centro
+  compactas (86×122 desktop, 108×154 mobile). Setas de turno no estilo UNO: arcos grossos coloridos com ponta, o turno
+  ativo em destaque (lime para jogar, azul para adivinhar). Não aumentar mesa/cartas sem pedido explícito.
+- **HUD dos jogadores**: posições por assento em `.has-four-players`; não sobrepor cronômetro nem indicador de abertura.
+- **Acessibilidade**: `aria-label` em botões só de ícone, `role="status"` nas mensagens, foco visível (`outline` lime).
+
+## 3. Regras de trabalho
+
+- Sempre preservar ids usados pelo JS ao mexer em HTML (`#refresh-rooms-button`, `#open-create-room`, `#close-online`,
+  `#join-code-input`, `#room-private-input`, `input[name="maxPlayers"]`, `#ranking-list`, etc.).
+- Arquivos em UTF-8. Não regravar com `Get-Content | Set-Content` (corrompe acentos). Use a ferramenta de edição.
+- `tests/render.test.js` e `tests/joker.test.js` extraem trechos de `game.js`/`server.js` por nome de função e rodam em
+  `vm`: evite novas globais usadas por essas funções e ajuste os testes ao mudar o desenho.
+- Cache do navegador: o `?v=` em `index.html` acompanha a versão.
+
+## 4. Validação e entrega
+
+1. `node --test (Get-ChildItem tests\*.test.js | % FullName)` (PowerShell) e `npm run check`.
+2. Verificação visual no navegador: `$env:PORT=3111; npm start` e abrir `http://localhost:3111`
+   (offline: apelido → visitante → Offline; online: bots `ws` em `/matchmaking`).
+3. Cada entrega vira **nova versão**: atualizar `package.json`, `package-lock.json` e os `?v=`/meta em `index.html`,
+   commitar, criar tag `vX.Y.Z` e `git push origin main --tags`.
+4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+
+## 5. Histórico resumido
+- 1.5.0: referência de tamanho de mesa, cartas e hover.
+- 1.7.0: salas 2–4, privadas por código, temas e versos novos, spinner corrigido.
+- 1.8.0: formulário/código de sala redesenhados, rank top 20 com avatares, setas estilo UNO, lobby minimalista,
+  nomes aleatórios de salas, este guia.

@@ -343,7 +343,7 @@
       status.textContent = playing ? "Em jogo" : starting ? "Iniciando" : "Disponível";
       heading.append(title, status);
       const count = document.createElement("span");
-      count.textContent = `${room.competitive ? "Competitiva · " : room.ranked ? "Ranqueada · " : ""}${room.playerCount}/${room.maxPlayers || 2}`;
+      count.textContent = `${room.competitive ? "Competitiva · " : room.ranked ? "Ranqueada · " : room.casual ? "Casual · " : ""}${room.playerCount}/${room.maxPlayers || 2}`;
       const meta = document.createElement("span");
       meta.className = "room-meta";
       const region = document.createElement("span");
@@ -645,7 +645,7 @@
     }
     activeNickname = identity.nickname;
     send("create-room", { nickname: activeNickname, avatar: identity.avatar, token: window.BlefeProfile.getToken(), roomName,
-      maxPlayers: Number(document.querySelector("#room-players-select").value),
+      maxPlayers: Number(document.querySelector('input[name="maxPlayers"]:checked').value),
       private: document.querySelector("#room-private-input").checked
     });
   });

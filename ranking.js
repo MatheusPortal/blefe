@@ -227,11 +227,11 @@ export async function createRanking({ databaseUrl, supabaseUrl, publicKey, caFil
 
   async function leaderboard() {
     const { rows } = await pool.query(`
-      SELECT nickname, wins FROM (
-        SELECT nickname, wins FROM blefe.players WHERE wins > 0
+      SELECT nickname, avatar, wins FROM (
+        SELECT nickname, avatar, wins FROM blefe.players WHERE wins > 0
         UNION ALL
-        SELECT 'Lore' AS nickname, COUNT(*)::integer AS wins FROM blefe.matches WHERE lore_won
-      ) ranking WHERE wins > 0 ORDER BY wins DESC, nickname ASC LIMIT 100
+        SELECT 'Lore' AS nickname, 1 AS avatar, COUNT(*)::integer AS wins FROM blefe.matches WHERE lore_won
+      ) ranking WHERE wins > 0 ORDER BY wins DESC, nickname ASC LIMIT 20
     `);
     return rows;
   }

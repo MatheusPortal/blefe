@@ -65,7 +65,7 @@ test("entrada, seleção de avatar e conta preservam o perfil", async () => {
 
   elements.get("#rank-button").listeners.click();
   await new Promise(setImmediate);
-  assert.equal(elements.get("#ranking-list").children[0].children[0].textContent, "Lore");
+  assert.equal(elements.get("#ranking-list").children[0].children[2].textContent, "Lore");
   assert.equal(window.BlefeRanking.requireAccount(), null);
   elements.get("#signup-button").listeners.click();
   elements.get("#account-nickname").value = "Ana";

@@ -2150,36 +2150,43 @@ const DESKTOP_CARD_HEIGHT = 160;
 
     const centerX = canvasWidth / 2;
     const centerY = mobile ? 650 : 326;
-    const radius = mobile ? 135 : 110;
+    const radius = mobile ? 122 : 98;
     const seatAngles = [Math.PI / 2, -Math.PI / 2, 0, Math.PI];
+    const seatCount = Math.max(2, Math.min(4, players.length));
+    const span = Math.PI * 2 / seatCount - .42;
+    const unoColors = ["#ef6c67", "#e7c967", "#7bc99c", "#7ec9e8"];
+    const width = mobile ? 11 : 8;
+    const drawArrow = (angle, color, alpha, glow) => {
+      const head = (mobile ? 26 : 20) / radius;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = width;
+      ctx.lineCap = "round";
+      if (glow) {
+        ctx.shadowColor = color;
+        ctx.shadowBlur = mobile ? 18 : 12;
+      }
+      ctx.beginPath();
+      ctx.arc(centerX, centerY, radius, angle - span, angle - head * .6);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(centerX + (radius + width * 1.5) * Math.cos(angle - head), centerY + (radius + width * 1.5) * Math.sin(angle - head));
+      ctx.lineTo(centerX + radius * Math.cos(angle + head * .3), centerY + radius * Math.sin(angle + head * .3));
+      ctx.lineTo(centerX + (radius - width * 1.5) * Math.cos(angle - head), centerY + (radius - width * 1.5) * Math.sin(angle - head));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
     ctx.save();
-    ctx.strokeStyle = "rgba(226, 238, 221, .2)";
-    ctx.lineWidth = mobile ? 3 : 2;
-    ctx.beginPath();
-    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.lineCap = "round";
-    ctx.strokeStyle = guessing ? "#7ec9e8" : "#c9ef74";
-    ctx.lineWidth = mobile ? 5 : 3;
-    activeSeats.forEach((index) => {
-      const angle = seatAngles[index];
-      const tipX = centerX + radius * Math.cos(angle);
-      const tipY = centerY + radius * Math.sin(angle);
-      const tangentX = -Math.sin(angle);
-      const tangentY = Math.cos(angle);
-      const size = mobile ? 12 : 9;
-      ctx.beginPath();
-      ctx.arc(centerX, centerY, radius, angle - .65, angle);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(tipX - tangentX * size - tangentY * size * .65, tipY - tangentY * size + tangentX * size * .65);
-      ctx.lineTo(tipX, tipY);
-      ctx.lineTo(tipX - tangentX * size + tangentY * size * .65, tipY - tangentY * size - tangentX * size * .65);
-      ctx.stroke();
-    });
+    for (let index = 0; index < seatCount; index += 1) {
+      drawArrow(seatAngles[index], unoColors[index], .22, false);
+    }
+    const activeColor = guessing ? "#7ec9e8" : "#c9ef74";
+    activeSeats.forEach((index) => drawArrow(seatAngles[index], activeColor, 1, true));
     ctx.restore();
   }
-
   function drawRoomTable(ctx) {
       const mobile = isMobileCanvas();
       const width = canvasWidth;
@@ -2869,8 +2876,8 @@ const DESKTOP_CARD_HEIGHT = 160;
   }
 
   function drawDiscardPile(ctx, centerX, centerY, cards, hidden) {
-    const width = isMobileCanvas() ? 134 : 108;
-    const height = isMobileCanvas() ? 190 : 154;
+    const width = isMobileCanvas() ? 108 : 86;
+    const height = isMobileCanvas() ? 154 : 122;
     const visible = cards.slice(-8);
     visible.forEach((card, index) => {
       const depth = visible.length - index - 1 + (hidden ? 1 : 0);

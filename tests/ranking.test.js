@@ -46,10 +46,10 @@ test("ranking aceita contas confirmadas, reserva Lore e registra vitórias uma s
         players.get(values[0]).wins += 1;
         return {};
       }
-      if (sql.includes("SELECT nickname, wins FROM")) {
-        const rows = [...players.values()].filter((p) => p.wins).map(({ nickname, wins }) => ({ nickname, wins }));
+      if (sql.includes("SELECT nickname, avatar, wins FROM")) {
+        const rows = [...players.values()].filter((p) => p.wins).map(({ nickname, avatar, wins }) => ({ nickname, avatar, wins }));
         const wins = [...matches.values()].filter((match) => match.lore).length;
-        if (wins) rows.push({ nickname: "Lore", wins });
+        if (wins) rows.push({ nickname: "Lore", avatar: 1, wins });
         return { rows: rows.sort((a, b) => b.wins - a.wins || a.nickname.localeCompare(b.nickname)) };
       }
       if (["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return {};
@@ -103,6 +103,6 @@ test("ranking aceita contas confirmadas, reserva Lore e registra vitórias uma s
   await ranking.recordWin("match-a", "one");
   await ranking.recordWin("match-b", null);
   await ranking.recordWin("match-c", null);
-  assert.deepEqual(await ranking.leaderboard(), [{ nickname: "Lore", wins: 2 }, { nickname: "Ana", wins: 1 }]);
+  assert.deepEqual(await ranking.leaderboard(), [{ nickname: "Lore", avatar: 1, wins: 2 }, { nickname: "Ana", avatar: 42, wins: 1 }]);
   assert.equal((await ranking.getPlayer("one")).nickname, "Ana");
 });

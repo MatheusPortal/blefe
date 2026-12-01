@@ -136,12 +136,23 @@ function roomSummary(room) {
     status: room.status,
     ranked: Boolean(room.ranked),
     competitive: Boolean(room.competitive),
+    casual: Boolean(room.casual),
     private: Boolean(room.private),
     code: room.private ? room.code : undefined,
     region: serverRegion,
     startsAt: room.startsAt || null,
     serverTime: Date.now()
   };
+}
+
+const COMPETITIVE_ROOM_NAMES = ["Arena Ônix", "Duelo de Ases", "Mesa Relâmpago", "Torneio Aurora", "Desafio Cobalto", "Arena Fênix", "Mesa do Trovão", "Duelo Imperial", "Cúpula Dourada", "Arena Meteoro"];
+const CASUAL_ROOM_NAMES = ["Roda do Café", "Mesa da Brisa", "Papo de Mesa", "Sala Pôr do Sol", "Canto Aconchego", "Mesa do Jardim", "Rodada Tranquila", "Sala da Lua", "Cantinho do Blefe", "Mesa Girassol"];
+
+function uniqueRoomName(pool) {
+  const used = new Set([...rooms.values()].map((room) => room.name));
+  const free = pool.filter((name) => !used.has(name));
+  if (free.length) return free[Math.floor(Math.random() * free.length)];
+  return `${pool[Math.floor(Math.random() * pool.length)]} ${nextCompetitiveRoom++}`;
 }
 
 function maintainCompetitiveRooms() {
@@ -154,7 +165,7 @@ function maintainCompetitiveRooms() {
   }
   while (available.length < 3) {
     const room = {
-      id: randomUUID(), name: `Mesa competitiva ${nextCompetitiveRoom++}`, hostId: null,
+      id: randomUUID(), name: uniqueRoomName(COMPETITIVE_ROOM_NAMES), hostId: null,
       players: new Map(), status: "lobby", createdAt: Date.now(), game: null, timer: null,
       ranked: true, competitive: true
     };
@@ -166,10 +177,8 @@ function maintainCompetitiveRooms() {
     rooms.delete(room.id);
     casual.splice(casual.indexOf(room), 1);
   }
-  const used = new Set([...rooms.values()].filter((room) => room.casual).map((room) => room.name));
-  for (let number = 1; casual.length < 4; number += 1) {
-    const name = `Sala casual ${number}`;
-    if (used.has(name)) continue;
+  while (casual.length < 4) {
+    const name = uniqueRoomName(CASUAL_ROOM_NAMES);
     const room = {
       id: randomUUID(), name, hostId: null,
       players: new Map(), status: "lobby", createdAt: Date.now(), game: null, timer: null,
@@ -177,7 +186,6 @@ function maintainCompetitiveRooms() {
     };
     rooms.set(room.id, room);
     casual.push(room);
-    used.add(name);
   }
 }
 

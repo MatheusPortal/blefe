@@ -15,7 +15,7 @@
   const nickname = document.querySelector("#account-nickname");
   const email = document.querySelector("#account-email");
   const password = document.querySelector("#account-password");
-  const signout = document.querySelector("#signout-button");
+  const signout = document.querySelector("#signout-button") || { hidden: true, addEventListener() {} };
   const avatarGrid = document.querySelector("#avatar-grid");
   const saveAvatar = document.querySelector("#save-avatar");
   const closeAvatar = document.querySelector("#close-avatar");
@@ -98,14 +98,25 @@
       const { players } = await json(await fetch("/api/ranking", { cache: "no-store" }));
       if (!players.length) rankStatus.textContent = "Nenhuma vitória ranqueada ainda.";
       else {
-        rankStatus.textContent = player ? `Conectado como ${player.nickname}.` : "Entre para disputar partidas ranqueadas.";
-        players.forEach((entry) => {
+        rankStatus.textContent = "";
+        players.slice(0, 20).forEach((entry, index) => {
           const item = document.createElement("li");
+          const place = document.createElement("b");
+          const icon = document.createElement("span");
           const name = document.createElement("strong");
           const wins = document.createElement("span");
+          place.textContent = String(index + 1);
+          icon.className = "rank-avatar";
+          icon.setAttribute("aria-hidden", "true");
+          window.BlefeAvatars.render(icon, entry.avatar || 1);
           name.textContent = entry.nickname;
+          wins.className = "rank-wins";
           wins.textContent = `${entry.wins} ${entry.wins === 1 ? "vitória" : "vitórias"}`;
-          item.append(name, wins);
+          if (player && entry.nickname.toLowerCase() === player.nickname.toLowerCase()) {
+            item.className = "is-me";
+            name.append(" (você)");
+          }
+          item.append(place, icon, name, wins);
           rankList.append(item);
         });
       }
@@ -274,7 +285,7 @@
     loadRanking();
   });
   document.querySelector("#close-rank").addEventListener("click", () => rankDialog.close());
-  document.querySelector("#account-button").addEventListener("click", () => openAccount());
+  document.querySelector("#account-button")?.addEventListener("click", () => openAccount());
   closeAccount.addEventListener("click", () => accountDialog.close());
   accountDialog.addEventListener("cancel", (event) => {
     if (accountPending) event.preventDefault();

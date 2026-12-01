@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d35">
-  <meta name="application-version" content="1.7.0">
+  <meta name="application-version" content="1.8.0">
   <title>Blefe de Mesa — Cartas & Estratégia</title>
-  <link rel="stylesheet" href="style.css?v=1.7.0">
+  <link rel="stylesheet" href="style.css?v=1.8.0">
 </head>
 <body>
   <main class="app">
@@ -88,15 +88,17 @@
               <span><strong id="online-profile-name"></strong><small>Alterar avatar</small></span>
             </button>
           </div>
-          <div class="dialog-actions">
-            <button class="utility-icon" id="refresh-rooms-button" type="button" aria-label="Atualizar salas" title="Atualizar salas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 7l2 5M4 12l2 5a7 7 0 0 0 12.5-2"/></svg></button>
-            <button class="utility-icon" id="open-create-room" type="button" aria-label="Criar sala" title="Criar sala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-            <button class="utility-icon" id="close-online" type="button" aria-label="Voltar ao menu" title="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17 5 12l5-5M5 12h14"/></svg></button>
-          </div>
         </div>
         <section class="room-list-section" aria-labelledby="room-list-title">
           <div class="room-list-heading"><h2 id="room-list-title">Salas</h2><span class="online-count" id="online-player-count" aria-live="polite">Conectando...</span></div>
-          <form class="join-code-form" id="join-code-form"><input id="join-code-input" type="text" maxlength="5" placeholder="Código da sala privada" autocomplete="off" aria-label="Código da sala privada"><button class="secondary-button" type="submit">Entrar</button></form>
+          <div class="room-toolbar">
+            <form class="join-code-form" id="join-code-form"><input id="join-code-input" type="text" maxlength="5" placeholder="Código da sala privada" autocomplete="off" aria-label="Código da sala privada"><button class="secondary-button" type="submit">Entrar</button></form>
+            <div class="dialog-actions">
+              <button class="utility-icon" id="refresh-rooms-button" type="button" aria-label="Atualizar salas" title="Atualizar salas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 7l2 5M4 12l2 5a7 7 0 0 0 12.5-2"/></svg></button>
+              <button class="utility-icon" id="open-create-room" type="button" aria-label="Criar sala" title="Criar sala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+              <button class="utility-icon" id="close-online" type="button" aria-label="Voltar ao menu" title="Voltar ao menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17 5 12l5-5M5 12h14"/></svg></button>
+            </div>
+          </div>
           <div class="room-list" id="room-list"></div>
         </section>
         <p class="online-status" id="online-status" role="status" aria-live="polite">Conecte-se para listar as salas.</p>
@@ -114,7 +116,7 @@
             <strong id="waiting-own-name"></strong>
             <span>Você</span>
           </div>
-          <span class="waiting-versus" aria-hidden="true">✦</span>
+          <span class="waiting-versus" aria-hidden="true">VS</span>
           <div class="waiting-player">
             <span class="waiting-avatar is-loading" id="waiting-peer-avatar" aria-hidden="true"></span>
             <strong id="waiting-peer-name">Aguardando adversário</strong>
@@ -123,8 +125,7 @@
         </div>
         <p class="waiting-status" id="waiting-status" role="status" aria-live="polite"></p>
         <button class="secondary-button" id="cancel-match-button" type="button">Sair da sala</button>
-      </div>
-    </section>
+      </div>    </section>
 
     <section class="game-shell" id="game-shell" aria-label="Jogo de cartas" hidden>
       <div class="game-workspace">
@@ -398,12 +399,24 @@
       <div><p class="eyebrow">NOVA MESA</p><h2 id="create-room-title">Criar sala</h2></div>
       <button class="icon-button" id="close-create-room" type="button" aria-label="Fechar">×</button>
     </div>
-    <form id="online-form" class="online-form">
-      <label for="room-name-input">Nome da sala</label>
-      <input id="room-name-input" name="roomName" type="text" minlength="2" maxlength="32" placeholder="Ex.: Mesa de domingo" required>
-      <label for="room-players-select">Número de jogadores</label>
-      <select id="room-players-select" name="maxPlayers"><option value="2">2 jogadores</option><option value="3">3 jogadores</option><option value="4">4 jogadores</option></select>
-      <label class="check-row" for="room-private-input"><input id="room-private-input" name="private" type="checkbox"> Sala privada (somente com código)</label>
+    <form id="online-form" class="online-form create-form">
+      <div class="field">
+        <label for="room-name-input">Nome da sala</label>
+        <input id="room-name-input" name="roomName" type="text" minlength="2" maxlength="32" placeholder="Ex.: Mesa de domingo" autocomplete="off" required>
+      </div>
+      <div class="field">
+        <span class="field-label" id="room-players-label">Jogadores</span>
+        <div class="segmented" role="radiogroup" aria-labelledby="room-players-label">
+          <label><input type="radio" name="maxPlayers" value="2"><span>2</span></label>
+          <label><input type="radio" name="maxPlayers" value="3"><span>3</span></label>
+          <label><input type="radio" name="maxPlayers" value="4" checked><span>4</span></label>
+        </div>
+      </div>
+      <label class="switch-row" for="room-private-input">
+        <span><strong>Sala privada</strong><small>Só entra quem tiver o código</small></span>
+        <input id="room-private-input" name="private" type="checkbox" role="switch">
+        <i class="switch" aria-hidden="true"></i>
+      </label>
       <button class="primary-button" id="find-match-button" type="submit">Criar sala</button>
     </form>
     <p class="online-status" id="create-room-status" role="status" aria-live="polite"></p>
@@ -414,11 +427,9 @@
       <div><p class="eyebrow">MELHORES JOGADORES</p><h2 id="rank-title">Rank global</h2></div>
       <button class="icon-button" id="close-rank" type="button" aria-label="Fechar ranking">×</button>
     </div>
-    <p class="online-description">Vitórias nas mesas competitivas e no offline validado com conta.</p>
+    <p class="online-description">Top 20 em vitórias nas mesas competitivas e no offline validado.</p>
     <ol class="ranking-list" id="ranking-list"></ol>
     <p class="online-status" id="ranking-status" role="status" aria-live="polite"></p>
-    <button class="secondary-button" id="account-button" type="button">Entrar ou criar conta</button>
-    <button class="text-button" id="signout-button" type="button" hidden>Sair da conta</button>
   </dialog>
 
   <dialog id="account-dialog" aria-labelledby="account-title">
@@ -447,11 +458,11 @@
     <p class="online-status" id="account-status" role="status" aria-live="polite"></p>
   </dialog>
 
-  <script src="avatars.js?v=1.7.0"></script>
-  <script src="ranking-client.js?v=1.7.0"></script>
-  <script src="online.js?v=1.7.0"></script>
-  <script src="ai-policy.js?v=1.7.0"></script>
-  <script src="game.js?v=1.7.0"></script>
-  <script src="version-check.js?v=1.7.0"></script>
+  <script src="avatars.js?v=1.8.0"></script>
+  <script src="ranking-client.js?v=1.8.0"></script>
+  <script src="online.js?v=1.8.0"></script>
+  <script src="ai-policy.js?v=1.8.0"></script>
+  <script src="game.js?v=1.8.0"></script>
+  <script src="version-check.js?v=1.8.0"></script>
 </body>
 </html>

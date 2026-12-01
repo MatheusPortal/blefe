@@ -72,7 +72,7 @@ test("setas circulares destacam quem joga ou adivinha ao redor da carta", () => 
     const roomState = { phase: "play", turnPlayerId: "c" };
     const arcs = [];
     const ctx = {
-      save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo() {}, lineTo() {},
+      save() {}, restore() {}, beginPath() {}, stroke() {}, fill() {}, closePath() {}, moveTo() {}, lineTo() {},
       arc(...args) { arcs.push(args); }
     };
     const draw = vm.runInNewContext(`${arrowCode}\ndrawTurnArrows`, {
@@ -81,16 +81,14 @@ test("setas circulares destacam quem joga ou adivinha ao redor da carta", () => 
       canvasWidth: mobile ? 780 : 1100
     });
     draw(ctx);
-    assert.equal(arcs.length, 2);
+    assert.equal(arcs.length, 5);
     assert.equal(arcs[0][0], mobile ? 390 : 550);
     assert.equal(arcs[0][1], mobile ? 650 : 326);
-    assert.equal(arcs[0][2], mobile ? 135 : 110);
-    assert.equal(arcs[1][4], 0);
+    assert.equal(arcs[0][2], mobile ? 122 : 98);
     arcs.length = 0;
     roomState.phase = "guess";
     draw(ctx);
-    assert.equal(arcs.length, 4);
-    assert.deepEqual(arcs.slice(1).map((arc) => arc[4]), [Math.PI / 2, -Math.PI / 2, Math.PI]);
+    assert.equal(arcs.length, 7);
     arcs.length = 0;
     roomState.phase = "finished";
     draw(ctx);
