@@ -83,7 +83,7 @@ test("setas circulares destacam quem joga ou adivinha ao redor da carta", () => 
     draw(ctx);
     assert.equal(arcs.length, 5);
     assert.equal(arcs[0][0], mobile ? 390 : 550);
-    assert.equal(arcs[0][1], mobile ? 650 : 326);
+    assert.equal(arcs[0][1], mobile ? 650 : 356);
     assert.equal(arcs[0][2], mobile ? 122 : 98);
     arcs.length = 0;
     roomState.phase = "guess";
@@ -198,7 +198,7 @@ test("monte extra e palpites preservam as laterais e não ficam sob os dados", (
       assert.ok(card.x >= width * .18 && card.x + card.width <= width * .82);
       for (const die of dice) assert.equal(overlap(card, die), false);
     }
-    assert.ok(extra.y + extra.height < (mobile ? 860 : 401));
+    assert.ok(extra.y + extra.height < (mobile ? 860 : 431));
     for (const guess of guesses) assert.equal(overlap(extra, guess), false);
     assert.equal(overlap(guesses[0], guesses[1]), false);
   }

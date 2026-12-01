@@ -538,7 +538,7 @@ button { font: inherit; }
 .player-hud.is-active .hud-avatar { border-color: var(--lime); box-shadow: 0 0 18px rgba(201, 239, 116, .35); }
 
 .game-workspace {
-  width: min(100%, calc(166.667svh + 12px));
+  width: min(100%, calc(176svh + 12px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
   grid-template-rows: minmax(0, 1fr);
@@ -550,7 +550,7 @@ button { font: inherit; }
 .table-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 5 / 3;
+  aspect-ratio: 1100 / 720;
   flex: none;
   justify-self: center;
   overflow: hidden;

@@ -47,7 +47,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 - **Lista de salas**: o texto de cada sala mostra tipo + vagas, ex.: `Casual · 1/4`, `Competitiva · 0/2`.
 - **Lobby de espera**: cartão central simples; avatar com anel; spinner lento (~2,6s por volta), nunca desligado por
   `prefers-reduced-motion`.
-- **Mesa (canvas)**: mesa e cartas com tamanho da v1.5 (mão 116×160, oponente 94×132, hover ampliado). Cartas do centro
+- **Mesa (canvas)**: mesa e cartas com tamanho da v1.5 (mão 116×160, oponente 94×132, hover ampliado 200×270). Cartas do centro
   compactas (86×122 desktop, 108×154 mobile). Setas de turno no estilo UNO: arcos grossos coloridos com ponta, o turno
   ativo em destaque (lime para jogar, azul para adivinhar). Não aumentar mesa/cartas sem pedido explícito.
 - **HUD dos jogadores**: posições por assento em `.has-four-players`; não sobrepor cronômetro nem indicador de abertura.
@@ -74,5 +74,6 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 ## 5. Histórico resumido
 - 1.5.0: referência de tamanho de mesa, cartas e hover.
 - 1.7.0: salas 2–4, privadas por código, temas e versos novos, spinner corrigido.
+- 1.9.0: mesa mais alta (canvas 1100×720), hover maior, botão Nova partida na barra superior (ordem: nova partida, som, ajuda, sair).
 - 1.8.0: formulário/código de sala redesenhados, rank top 20 com avatares, setas estilo UNO, lobby minimalista,
   nomes aleatórios de salas, este guia.

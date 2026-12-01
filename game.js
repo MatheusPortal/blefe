@@ -47,7 +47,6 @@ const DESKTOP_CARD_HEIGHT = 160;
   const tableOverlay = document.querySelector("#table-overlay");
   const tableResult = document.querySelector("#table-result");
   const tableRestartButton = document.querySelector("#play-again-button");
-  const tableFooter = document.querySelector(".table-footer");
   const actionArea = document.querySelector("#action-area");
   const timer = document.querySelector("#timer");
   const timerValue = document.querySelector("#timer-value");
@@ -92,7 +91,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     { base: ["#3c2d5c", "#1a1230"], line: "rgba(200, 175, 250, .45)", accent: "#c8affa", style: "diamonds", symbol: "♠" }
   ];
   let canvasWidth = 1100;
-  let canvasHeight = 660;
+  let canvasHeight = 720;
   let canvasPixelRatio = 1;
   const isMobileCanvas = () => canvasWidth === MOBILE_CANVAS_WIDTH;
   const currentCardBack = () => CARD_BACKS[(roomState && onlineRole === "room" ? roomState.cardBack : state?.cardBack) || 0] || CARD_BACKS[0];
@@ -1494,7 +1493,6 @@ const DESKTOP_CARD_HEIGHT = 160;
       : state.rematch.player
         ? state.rematch.ai ? "Preparando revanche..." : "Aguardando aceitação..."
         : state.rematch.ai ? "Aceitar revanche" : "Pedir revanche";
-    tableFooter.hidden = state.phase === "game-over";
     restartButton.hidden = Boolean(onlineRole);
     actionArea.hidden = !(state.phase === "player-guess"
       || (state.phase === "setup-guess" && (!isOnlineHost() || !state.setupGuesses.player)));
@@ -2062,7 +2060,6 @@ const DESKTOP_CARD_HEIGHT = 160;
       tableRestartButton.textContent = rematchRequested
         ? readyCount === roomState.players.length ? "Reiniciando..." : "Aguardando jogadores..."
         : "Pedir revanche";
-      tableFooter.hidden = roomState.phase === "finished";
       restartButton.hidden = true;
       const own = getRoomPlayer();
       actionArea.hidden = roomState.spectator || !(roomState.opening
@@ -2118,16 +2115,16 @@ const DESKTOP_CARD_HEIGHT = 160;
         dice: { player: { x: 270, y: 650 }, opponent: { x: 510, y: 650 } }
       }
       : {
-        extra: { x: 320, y: 275, width: 76, height: 108 },
-        guesses: { player: { x: 350, y: 165 }, opponent: { x: 692, y: 165 }, width: 58, height: 84 },
-        dice: { player: { x: 455, y: 326 }, opponent: { x: 645, y: 326 } }
+        extra: { x: 320, y: 305, width: 76, height: 108 },
+        guesses: { player: { x: 350, y: 195 }, opponent: { x: 692, y: 195 }, width: 58, height: 84 },
+        dice: { player: { x: 455, y: 356 }, opponent: { x: 645, y: 356 } }
       };
   }
 
   function roomSeatPosition(index) {
     const mobile = isMobileCanvas();
-    const centerY = mobile ? 650 : 326;
-    if (index === 0) return { x: canvasWidth / 2, y: mobile ? 1180 : 536 };
+    const centerY = mobile ? 650 : 356;
+    if (index === 0) return { x: canvasWidth / 2, y: mobile ? 1180 : 596 };
     if (index === 1) return { x: canvasWidth / 2, y: mobile ? 250 : 88 };
     return { x: index === 2 ? canvasWidth - (mobile ? 92 : 88) : (mobile ? 92 : 88), y: centerY };
   }
@@ -2149,7 +2146,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     if (!activeSeats.length) return;
 
     const centerX = canvasWidth / 2;
-    const centerY = mobile ? 650 : 326;
+    const centerY = mobile ? 650 : 356;
     const radius = mobile ? 122 : 98;
     const seatAngles = [Math.PI / 2, -Math.PI / 2, 0, Math.PI];
     const seatCount = Math.max(2, Math.min(4, players.length));
@@ -2203,7 +2200,7 @@ const DESKTOP_CARD_HEIGHT = 160;
       const opponent = opponents[0];
       opponents.forEach((player) => { if (!player.eliminated) drawRoomOpponentHand(ctx, player); });
 
-      const centerY = mobile ? 650 : 326;
+      const centerY = mobile ? 650 : 356;
       drawDiscardPile(ctx, width / 2, centerY, roomState.publicDiscards || [],
         ["setup-guess", "guess"].includes(roomState.phase));
       if (own && !own.eliminated) drawRoomHand(ctx, own.hand || []);
@@ -2233,7 +2230,7 @@ const DESKTOP_CARD_HEIGHT = 160;
         const mobile = isMobileCanvas();
         const count = roomState.extraDeckCount || 0;
         const extra = roomState.players.length > 2
-          ? { x: canvasWidth - (mobile ? 140 : 120), y: mobile ? 950 : 490, width: mobile ? 96 : 76, height: mobile ? 138 : 108 }
+          ? { x: canvasWidth - (mobile ? 140 : 120), y: mobile ? 950 : 550, width: mobile ? 96 : 76, height: mobile ? 138 : 108 }
           : getTableLayout(mobile).extra;
         const { x, y, width: cardWidth, height: cardHeight } = extra;
         ctx.save();
@@ -2348,7 +2345,7 @@ const DESKTOP_CARD_HEIGHT = 160;
         index,
         type,
         x: startX + index * spacing,
-        y: mobile ? 1180 + Math.abs(index - (count - 1) / 2) * 2 : 536 + Math.abs(index - (count - 1) / 2) * 2,
+        y: mobile ? 1180 + Math.abs(index - (count - 1) / 2) * 2 : 596 + Math.abs(index - (count - 1) / 2) * 2,
         angle: count > 1 ? ((index / (count - 1)) * 2 - 1) * .34 : 0
       }));
   }
@@ -2383,7 +2380,7 @@ const DESKTOP_CARD_HEIGHT = 160;
         ctx.fillText(roomState.phase === "joker-swap" && canPlay ? "CLIQUE NA CARTA PARA TROCAR"
           : canPlay ? "SUA VEZ · CLIQUE PARA JOGAR"
             : roomState.spectator ? `CARTAS DE ${getRoomPlayer().nickname.toUpperCase()}` : "SUA MÃO",
-        canvasWidth / 2, isMobileCanvas() ? canvasHeight - 18 : 644);
+        canvasWidth / 2, isMobileCanvas() ? canvasHeight - 18 : 704);
       }
     }
 
@@ -2505,7 +2502,7 @@ const DESKTOP_CARD_HEIGHT = 160;
 
     drawExtraDeck(ctx);
     drawAiHand(ctx);
-    drawCenter(ctx, width / 2, 326);
+    drawCenter(ctx, width / 2, 356);
     drawPlayerHand(ctx);
     drawGuessMarkers(ctx);
     drawVisualEffect(ctx);
@@ -2558,7 +2555,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     if (progress < 0 || progress >= 1) return;
     const mobile = isMobileCanvas();
     const centerX = canvasWidth / 2;
-    const centerY = mobile ? 650 : 326;
+    const centerY = mobile ? 650 : 356;
     const alpha = 1 - progress;
     ctx.save();
     ctx.globalAlpha = alpha;
@@ -2752,7 +2749,7 @@ const DESKTOP_CARD_HEIGHT = 160;
       layouts.push({
         index,
         x: startX + index * spacing,
-        y: mobile ? 1180 + Math.abs(normalized) * 18 : 536 + Math.abs(normalized) * 17,
+        y: mobile ? 1180 + Math.abs(normalized) * 18 : 596 + Math.abs(normalized) * 17,
         angle: normalized * 0.38,
         type: hand[index]
       });
@@ -2779,14 +2776,14 @@ const DESKTOP_CARD_HEIGHT = 160;
       ctx.fillText(
         state.phase === "player-joker-select" && canPlay ? "CLIQUE NA CARTA PARA TROCAR" : "SUA MÃO · CLIQUE PARA JOGAR",
         canvasWidth / 2,
-        mobile ? canvasHeight - 18 : 644
+        mobile ? canvasHeight - 18 : 704
       );
     }
   }
 
   function handCardGeometry(layout, progress) {
-    const width = cardWidth() + ((isMobileCanvas() ? 270 : 180) - cardWidth()) * progress;
-    const height = cardHeight() + ((isMobileCanvas() ? 390 : 240) - cardHeight()) * progress;
+    const width = cardWidth() + ((isMobileCanvas() ? 290 : 200) - cardWidth()) * progress;
+    const height = cardHeight() + ((isMobileCanvas() ? 420 : 270) - cardHeight()) * progress;
     return {
       x: Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x)),
       y: layout.y - (isMobileCanvas() ? 125 : 15) * progress,
@@ -2869,7 +2866,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     const progress = Math.min(1, (performance.now() - cardFlight.started) / 420);
     const eased = 1 - (1 - progress) ** 3;
     const x = origin.x + (canvasWidth / 2 - origin.x) * eased;
-    const y = origin.y + ((mobile ? 650 : 326) - origin.y) * eased;
+    const y = origin.y + ((mobile ? 650 : 356) - origin.y) * eased;
     const width = mobile ? 134 : 108;
     const height = mobile ? 190 : 154;
     drawCard(ctx, x - width / 2, y - height / 2, null, width, height, (1 - eased) * .15);
@@ -3273,7 +3270,7 @@ const DESKTOP_CARD_HEIGHT = 160;
   function resizeCanvasForViewport() {
     const mobile = window.innerWidth <= 650;
     const width = mobile ? MOBILE_CANVAS_WIDTH : 1100;
-    const height = mobile ? MOBILE_CANVAS_HEIGHT : 660;
+    const height = mobile ? MOBILE_CANVAS_HEIGHT : 720;
     const pixelRatio = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
     if (canvasWidth === width && canvasHeight === height && canvasPixelRatio === pixelRatio) return;
     canvasWidth = width;
