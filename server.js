@@ -15,6 +15,8 @@ dotenv.config({ path: path.join(root, ".data", "supabase.env"), quiet: true });
 const port = Number(process.env.PORT || 10000);
 const rooms = new Map();
 let nextCompetitiveRoom = 1;
+const TABLE_THEME_COUNT = 6;
+const CARD_BACK_COUNT = 5;
 const peers = new Map();
 const socketPeers = new WeakMap();
 const cardTypes = globalThis.BlefeAI.types;
@@ -108,6 +110,15 @@ function normalizeNickname(value) {
   return nickname;
 }
 
+function randomRoomCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let code;
+  do {
+    code = Array.from({ length: 5 }, () => alphabet[Math.floor(Math.random() * alphabet.length)]).join("");
+  } while ([...rooms.values()].some((room) => room.code === code));
+  return code;
+}
+
 function normalizeRoomName(value) {
   if (typeof value !== "string") return null;
   const name = value.trim().replace(/\s+/g, " ");
@@ -125,6 +136,8 @@ function roomSummary(room) {
     status: room.status,
     ranked: Boolean(room.ranked),
     competitive: Boolean(room.competitive),
+    private: Boolean(room.private),
+    code: room.private ? room.code : undefined,
     region: serverRegion,
     startsAt: room.startsAt || null,
     serverTime: Date.now()
@@ -148,13 +161,23 @@ function maintainCompetitiveRooms() {
     rooms.set(room.id, room);
     available.push(room);
   }
-  if (![...rooms.values()].some((room) => room.testRoom && room.status === "lobby")) {
+  const casual = [...rooms.values()].filter((room) => room.casual && room.status === "lobby");
+  for (const room of casual.filter((candidate) => candidate.players.size === 0).slice(Math.max(0, 4 - casual.filter((candidate) => candidate.players.size > 0).length))) {
+    rooms.delete(room.id);
+    casual.splice(casual.indexOf(room), 1);
+  }
+  const used = new Set([...rooms.values()].filter((room) => room.casual).map((room) => room.name));
+  for (let number = 1; casual.length < 4; number += 1) {
+    const name = `Sala casual ${number}`;
+    if (used.has(name)) continue;
     const room = {
-      id: randomUUID(), name: "Mesa teste · 4 jogadores", hostId: null,
+      id: randomUUID(), name, hostId: null,
       players: new Map(), status: "lobby", createdAt: Date.now(), game: null, timer: null,
-      maxPlayers: 4, testRoom: true, ranked: false, competitive: false
+      maxPlayers: 4, casual: true, ranked: false, competitive: false
     };
     rooms.set(room.id, room);
+    casual.push(room);
+    used.add(name);
   }
 }
 
@@ -164,7 +187,7 @@ function lobbyPlayer(peer) {
 
 function listedRooms() {
   return [...rooms.values()]
-    .filter((room) => !room.lore && (room.status === "lobby" || room.status === "playing"))
+    .filter((room) => !room.lore && !room.private && (room.status === "lobby" || room.status === "playing"))
     .map(roomSummary);
 }
 
@@ -255,7 +278,7 @@ function detachPeer(room, peer, reason) {
     if (room.lobbyStartTimer) clearTimeout(room.lobbyStartTimer);
     room.lobbyStartTimer = null;
     room.startsAt = null;
-    if (room.players.size === 0 && !room.competitive && !room.testRoom) rooms.delete(room.id);
+    if (room.players.size === 0 && !room.competitive && !room.casual) rooms.delete(room.id);
     else relayLobby(room);
     broadcastRooms();
     return;
@@ -352,7 +375,8 @@ function startRoomGame(room) {
     turnIndex: 0,
     turnPlayerId: null,
     round: 1,
-    tableTheme: Math.floor(Math.random() * 3),
+    tableTheme: Math.floor(Math.random() * TABLE_THEME_COUNT),
+    cardBack: Math.floor(Math.random() * CARD_BACK_COUNT),
     phase: "setup-guess",
     activeCard: deck.splice(deck.findIndex((card) => !["troca", "coringa"].includes(card)), 1)[0],
     guesses: new Map(),
@@ -402,6 +426,7 @@ function broadcastGame(room, phase = room.game?.phase, recipient = null) {
       phase,
       round: game.round,
       tableTheme: game.tableTheme,
+    cardBack: game.cardBack,
       turnPlayerId: game.turnPlayerId,
       activeCard: ["setup-result", "dice-roll", "result", "finished", "joker-select"].includes(phase) ? game.activeCard : null,
       tableCard: game.tableCard,
@@ -1082,7 +1107,10 @@ async function handleMessage(peer, message) {
       createdAt: Date.now(),
       game: null,
       timer: null,
-      ranked: Boolean(message.ranked)
+      ranked: Boolean(message.ranked),
+      maxPlayers: [2, 3, 4].includes(Number(message.maxPlayers)) ? Number(message.maxPlayers) : 2,
+      private: message.private === true,
+      code: message.private === true ? randomRoomCode() : null
     };
     peer.accountId = account?.id || null;
     peer.nickname = nickname;
@@ -1098,8 +1126,10 @@ async function handleMessage(peer, message) {
 
   if (message.type === "join-room") {
     if (peer.room) throw new Error("Você já está em uma sala.");
-    if (typeof message.roomId !== "string") throw new Error("Sala inválida.");
-    const room = rooms.get(message.roomId);
+    if (typeof message.roomId !== "string" && typeof message.code !== "string") throw new Error("Sala inválida.");
+    const room = typeof message.code === "string" && message.code.trim()
+      ? [...rooms.values()].find((candidate) => candidate.private && candidate.code === message.code.trim().toUpperCase())
+      : rooms.get(message.roomId);
     if (!room || room.status !== "lobby") throw new Error("Sala indisponível.");
     const account = message.token ? await ranking?.getPlayer(message.token) : null;
     if ((room.ranked || message.token) && !account) throw new Error("Ranking indisponível.");

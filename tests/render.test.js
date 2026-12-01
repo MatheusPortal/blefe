@@ -74,15 +74,15 @@ test("carta ampliada não encobre a carta central", () => {
     const centralWidth = mobile ? 134 : 108;
     const geometry = vm.runInNewContext(`${geometryCode}\nhandCardGeometry`, {
       isMobileCanvas: () => mobile,
-      CARD_WIDTH: 118,
-      CARD_HEIGHT: 162,
+      cardWidth: () => (mobile ? 118 : 94),
+      cardHeight: () => (mobile ? 162 : 130),
       canvasWidth: centerX * 2,
       canvasHeight: mobile ? 1520 : 660
     });
 
     const hovered = geometry({ x: centerX, y: mobile ? 1180 : 536, angle: 0 }, 1);
-    assert.equal(hovered.width, mobile ? 260 : 205);
-    assert.equal(hovered.height, mobile ? 320 : 250);
+    assert.equal(hovered.width, mobile ? 260 : 160);
+    assert.equal(hovered.height, mobile ? 320 : 198);
     assert.ok(hovered.y - hovered.height / 2 >= centerY + centralHeight / 2
       || hovered.x - hovered.width / 2 >= centerX + centralWidth / 2
       || hovered.x + hovered.width / 2 <= centerX - centralWidth / 2);

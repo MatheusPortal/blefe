@@ -385,7 +385,12 @@ button { font: inherit; }
 .waiting-versus { color: var(--lime); font-size: 20px; }
 .waiting-status { min-height: 24px; color: var(--lime); font-weight: 700; }
 @keyframes waiting-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .waiting-avatar.is-loading { animation: none; } }
+.waiting-code { margin: 0; color: var(--lime); font: 700 14px Consolas, monospace; letter-spacing: .12em; }
+.waiting-code[hidden] { display: none; }
+.join-code-form { display: flex; gap: 8px; margin-bottom: 10px; }
+.join-code-form input { flex: 1; min-width: 0; text-transform: uppercase; }
+.check-row { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.online-form select { min-height: 38px; }
 
 .game-shell {
   min-width: 0;
@@ -424,14 +429,14 @@ button { font: inherit; }
   display: grid;
   width: 7%;
   min-width: 0;
-  left: 12.3%;
-  top: 81.2%;
+  left: 16%;
+  top: 86%;
   bottom: auto;
   transform: translate(-50%, -50%);
 }
-.has-four-players .opponent-hud:not([hidden]) { left: 20.5%; top: 13.3%; }
-.has-four-players .seat-2:not([hidden]) { left: 92%; top: 21%; }
-.has-four-players .seat-3:not([hidden]) { left: 8%; top: 21%; }
+.has-four-players .opponent-hud:not([hidden]) { left: 16%; top: 13%; }
+.has-four-players .seat-2:not([hidden]) { left: 94%; top: 23%; }
+.has-four-players .seat-3:not([hidden]) { left: 6%; top: 23%; }
 .has-four-players .hud-name {
   display: block;
   position: absolute;
@@ -477,6 +482,7 @@ button { font: inherit; }
 .table-wrap {
   position: relative;
   width: 100%;
+  max-width: 880px;
   aspect-ratio: 5 / 3;
   flex: none;
   justify-self: center;
@@ -1031,7 +1037,7 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
   .brand-area { gap: 5px; }
   .app-version, .version-status, .version-update { font-size: 9px; }
   .player-hud { width: 13%; }
-  .has-four-players .player-hud:not([hidden]) { width: 10%; left: 12.2%; top: 77.6%; }
+  .has-four-players .player-hud:not([hidden]) { width: 10%; left: 12%; top: 91%; }
   .has-four-players .opponent-hud:not([hidden]) { left: 11.8%; top: 9.5%; }
   .has-four-players .seat-2:not([hidden]) { left: 88.2%; top: 20.7%; }
   .has-four-players .seat-3:not([hidden]) { left: 11.8%; top: 20.7%; }
@@ -1044,6 +1050,7 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
   .game-shell { gap: 8px; padding: 8px 0 0; }
   .table-wrap {
     width: 100%;
+    max-width: none;
     aspect-ratio: 780 / 1520;
     margin: 0 auto;
     border-radius: 7px;

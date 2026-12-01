@@ -82,7 +82,7 @@ test("sala mantém cartas ocultas, cronômetros e vitória ao esvaziar a mão", 
   assert.ok(opening.state.deadlineAt > Date.now());
   assert.equal(opening.state.activeCard, null);
   assert.deepEqual(opening.state.publicDiscards, []);
-  assert.ok([0, 1, 2].includes(opening.state.tableTheme));
+  assert.ok([0, 1, 2, 3, 4, 5].includes(opening.state.tableTheme));
   assert.equal(guestOpening.state.tableTheme, opening.state.tableTheme);
   assert.equal(opening.state.players.find((player) => player.id !== opening.state.you).hand, undefined);
   assert.deepEqual(opening.state.players.map((player) => player.avatar), [12, 25]);

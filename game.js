@@ -37,8 +37,10 @@
   const TURN_SECONDS = 40;
   const RESULT_PAUSE_SECONDS = 4;
   const OPENING_RESULT_PAUSE_MS = 2400;
-  const CARD_WIDTH = 118;
-  const CARD_HEIGHT = 162;
+  const MOBILE_CARD_WIDTH = 118;
+  const MOBILE_CARD_HEIGHT = 162;
+const DESKTOP_CARD_WIDTH = 94;
+const DESKTOP_CARD_HEIGHT = 130;
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
   const accessibleCards = document.querySelector("#accessible-cards");
@@ -77,12 +79,25 @@
   const TABLE_THEMES = [
     { top: "#245c4d", bottom: "#12362f", pattern: "rgba(213, 235, 190, .05)", style: "lines" },
     { top: "#25475f", bottom: "#101f37", pattern: "rgba(204, 225, 248, .07)", style: "diamonds" },
-    { top: "#65423b", bottom: "#301c24", pattern: "rgba(245, 215, 173, .07)", style: "dots" }
+    { top: "#65423b", bottom: "#301c24", pattern: "rgba(245, 215, 173, .07)", style: "dots" },
+    { top: "#4c3a68", bottom: "#21183a", pattern: "rgba(226, 208, 250, .07)", style: "rings" },
+    { top: "#6b5a2c", bottom: "#2f2713", pattern: "rgba(250, 232, 170, .07)", style: "waves" },
+    { top: "#2c2f36", bottom: "#101216", pattern: "rgba(210, 220, 235, .06)", style: "grid" }
+  ];
+  const CARD_BACKS = [
+    { base: ["#294a42", "#112c27"], line: "rgba(201, 239, 116, .47)", accent: "#c9ef74", style: "lattice", symbol: "✦" },
+    { base: ["#4a2a3a", "#26111d"], line: "rgba(244, 170, 196, .45)", accent: "#f4aac4", style: "stripes", symbol: "♥" },
+    { base: ["#24405f", "#0e1d33"], line: "rgba(140, 198, 245, .45)", accent: "#8cc6f5", style: "dots", symbol: "♦" },
+    { base: ["#5a4420", "#2b1f0c"], line: "rgba(240, 212, 119, .45)", accent: "#f0d477", style: "circles", symbol: "♣" },
+    { base: ["#3c2d5c", "#1a1230"], line: "rgba(200, 175, 250, .45)", accent: "#c8affa", style: "diamonds", symbol: "♠" }
   ];
   let canvasWidth = 1100;
   let canvasHeight = 660;
   let canvasPixelRatio = 1;
   const isMobileCanvas = () => canvasWidth === MOBILE_CANVAS_WIDTH;
+  const currentCardBack = () => CARD_BACKS[(roomState && onlineRole === "room" ? roomState.cardBack : state?.cardBack) || 0] || CARD_BACKS[0];
+  const cardWidth = () => (isMobileCanvas() ? MOBILE_CARD_WIDTH : DESKTOP_CARD_WIDTH);
+  const cardHeight = () => (isMobileCanvas() ? MOBILE_CARD_HEIGHT : DESKTOP_CARD_HEIGHT);
 
   let state;
   let clockInterval;
@@ -531,6 +546,7 @@
       extraDeck,
       extraDiscard,
       tableTheme: Math.floor(Math.random() * TABLE_THEMES.length),
+      cardBack: Math.floor(Math.random() * CARD_BACKS.length),
       publicDiscards: [],
       learningBefore: null,
       phase: "dealing",
@@ -2416,7 +2432,33 @@
         ctx.lineTo(x + height, 0);
         ctx.stroke();
       }
-    } else {
+    } else if (theme.style === "rings") {
+      for (let y = 30; y < height + 30; y += 60) {
+        for (let x = 30; x < width + 30; x += 60) {
+          ctx.beginPath();
+          ctx.arc(x, y, 14, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    } else if (theme.style === "waves") {
+      for (let y = 20; y < height; y += 30) {
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 10) ctx.lineTo(x, y + Math.sin(x / 30) * 6);
+        ctx.stroke();
+      }
+    } else if (theme.style === "grid") {
+      for (let x = 0; x < width; x += 44) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < height; y += 44) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }    } else {
       for (let y = 24; y < height; y += 38) {
         for (let x = 24; x < width; x += 38) {
           ctx.beginPath();
@@ -2736,8 +2778,8 @@
   }
 
   function handCardGeometry(layout, progress) {
-    const width = CARD_WIDTH + ((isMobileCanvas() ? 260 : 205) - CARD_WIDTH) * progress;
-    const height = CARD_HEIGHT + ((isMobileCanvas() ? 320 : 250) - CARD_HEIGHT) * progress;
+    const width = cardWidth() + ((isMobileCanvas() ? 260 : 160) - cardWidth()) * progress;
+    const height = cardHeight() + ((isMobileCanvas() ? 320 : 198) - cardHeight()) * progress;
     let x = Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x));
     const y = Math.min(canvasHeight - height / 2 - 4, layout.y - (isMobileCanvas() ? 120 : 46) * progress);
     const centerY = isMobileCanvas() ? 650 : 326;
@@ -2893,9 +2935,10 @@
       ctx.shadowOffsetY = highlighted ? 10 : 6;
     }
     const face = ctx.createLinearGradient(-width / 2, -height / 2, width / 2, height / 2);
-    face.addColorStop(0, type ? "#fffdf4" : "#294a42");
-    face.addColorStop(type ? 0.62 : 0.55, type ? "#f0e9da" : "#22463d");
-    face.addColorStop(1, type ? "#d8cebb" : "#112c27");
+    const back = currentCardBack();
+    face.addColorStop(0, type ? "#fffdf4" : back.base[0]);
+    face.addColorStop(type ? 0.62 : 0.55, type ? "#f0e9da" : back.base[0]);
+    face.addColorStop(1, type ? "#d8cebb" : back.base[1]);
     ctx.fillStyle = face;
     roundRect(ctx, -width / 2, -height / 2, width, height, 10);
     ctx.fill();
@@ -2907,7 +2950,7 @@
     ctx.fillStyle = sheen;
     ctx.fill();
     ctx.lineWidth = highlighted ? 3 : 2;
-    ctx.strokeStyle = type ? highlighted ? CARDS[type].color : "rgba(28, 44, 38, .2)" : "rgba(208, 235, 190, .65)";
+    ctx.strokeStyle = type ? highlighted ? CARDS[type].color : "rgba(28, 44, 38, .2)" : back.line;
     roundRect(ctx, -width / 2 + 4, -height / 2 + 4, width - 8, height - 8, 8);
     ctx.stroke();
 
@@ -2942,26 +2985,62 @@
       ctx.font = `bold ${Math.max(mobile ? 12 : 8, Math.round(width * (mobile ? 0.135 : 0.105)))}px 'Segoe UI', sans-serif`;
       ctx.fillText(card.name.toUpperCase(), 0, height * .335, width * .72);
     } else {
+      const back = currentCardBack();
       ctx.textAlign = "center";
-      ctx.strokeStyle = "rgba(201, 239, 116, .47)";
+      ctx.strokeStyle = back.line;
+      ctx.fillStyle = back.line;
       ctx.lineWidth = 1;
       ctx.save();
       roundRect(ctx, -width / 2 + 5, -height / 2 + 5, width - 10, height - 10, 7);
       ctx.clip();
-      for (let offset = -width; offset <= width; offset += isMobileCanvas() ? 34 : 24) {
-        ctx.beginPath();
-        ctx.moveTo(-width / 2 + 10, offset);
-        ctx.lineTo(width / 2 - 10, offset + 45);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(width / 2 - 10, offset);
-        ctx.lineTo(-width / 2 + 10, offset + 45);
-        ctx.stroke();
+      const step = isMobileCanvas() ? 34 : 24;
+      if (back.style === "stripes") {
+        for (let offset = -height; offset <= height; offset += step / 2) {
+          ctx.beginPath();
+          ctx.moveTo(-width / 2, offset);
+          ctx.lineTo(width / 2, offset + width * .5);
+          ctx.stroke();
+        }
+      } else if (back.style === "dots") {
+        for (let y = -height / 2 + 9; y < height / 2; y += step / 2) {
+          for (let x = -width / 2 + 9; x < width / 2; x += step / 2) {
+            ctx.beginPath();
+            ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else if (back.style === "circles") {
+        for (let radius = step / 2; radius < height; radius += step / 2) {
+          ctx.beginPath();
+          ctx.arc(0, 0, radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (back.style === "diamonds") {
+        for (let offset = -height; offset <= height; offset += step) {
+          ctx.beginPath();
+          ctx.moveTo(-width / 2, offset);
+          ctx.lineTo(0, offset + step / 2);
+          ctx.lineTo(width / 2, offset);
+          ctx.lineTo(0, offset - step / 2);
+          ctx.closePath();
+          ctx.stroke();
+        }
+      } else {
+        for (let offset = -width; offset <= width; offset += step) {
+          ctx.beginPath();
+          ctx.moveTo(-width / 2 + 10, offset);
+          ctx.lineTo(width / 2 - 10, offset + 45);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(width / 2 - 10, offset);
+          ctx.lineTo(-width / 2 + 10, offset + 45);
+          ctx.stroke();
+        }
       }
       ctx.restore();
-      ctx.fillStyle = "#c9ef74";
+      ctx.fillStyle = back.accent;
       ctx.font = `${Math.round(width * 0.22)}px Georgia, serif`;
-      ctx.fillText("✦", 0, 9);
+      ctx.fillText(back.symbol, 0, width * 0.08);
     }
     ctx.restore();
   }
@@ -3009,7 +3088,7 @@
       ? getRoomCardLayouts(getRoomPlayer()?.hand || [])
       : getPlayerCardLayouts();
 
-    if (hoverCard >= 0 && layouts[hoverCard] && y < layouts[hoverCard].y + CARD_HEIGHT * 0.3) {
+    if (hoverCard >= 0 && layouts[hoverCard] && y < layouts[hoverCard].y + cardHeight() * 0.3) {
       const geometry = handCardGeometry(layouts[hoverCard], hoverProgress);
       const dx = x - geometry.x;
       const dy = y - geometry.y;
@@ -3023,7 +3102,7 @@
       const dy = y - layout.y;
       const localX = dx * Math.cos(layout.angle) + dy * Math.sin(layout.angle);
       const localY = -dx * Math.sin(layout.angle) + dy * Math.cos(layout.angle);
-      if (Math.abs(localX) <= CARD_WIDTH / 2 && Math.abs(localY) <= CARD_HEIGHT / 2) {
+      if (Math.abs(localX) <= cardWidth() / 2 && Math.abs(localY) <= cardHeight() / 2) {
         return layout.index;
       }
     }

@@ -80,7 +80,7 @@
       <div class="online-page">
         <div class="online-page-head">
           <div>
-            <p class="eyebrow">DUELAS ONLINE · 1 CONTRA 1</p>
+            <p class="eyebrow">MESAS ONLINE · 2 A 4 JOGADORES</p>
             <h1 id="online-title">Salas online</h1>
             <p>Encontre sua próxima partida.</p>
             <button class="profile-button online-profile" id="online-profile-button" type="button" aria-label="Alterar avatar">
@@ -96,6 +96,7 @@
         </div>
         <section class="room-list-section" aria-labelledby="room-list-title">
           <div class="room-list-heading"><h2 id="room-list-title">Salas</h2><span class="online-count" id="online-player-count" aria-live="polite">Conectando...</span></div>
+          <form class="join-code-form" id="join-code-form"><input id="join-code-input" type="text" maxlength="5" placeholder="Código da sala privada" autocomplete="off" aria-label="Código da sala privada"><button class="secondary-button" type="submit">Entrar</button></form>
           <div class="room-list" id="room-list"></div>
         </section>
         <p class="online-status" id="online-status" role="status" aria-live="polite">Conecte-se para listar as salas.</p>
@@ -106,6 +107,7 @@
       <div class="waiting-table">
         <p class="eyebrow">MESA ONLINE</p>
         <h1 id="waiting-room-name"></h1>
+        <p class="waiting-code" id="waiting-room-code" hidden></p>
         <div class="waiting-players">
           <div class="waiting-player">
             <span class="waiting-avatar" id="waiting-own-avatar" aria-hidden="true"></span>
@@ -399,6 +401,9 @@
     <form id="online-form" class="online-form">
       <label for="room-name-input">Nome da sala</label>
       <input id="room-name-input" name="roomName" type="text" minlength="2" maxlength="32" placeholder="Ex.: Mesa de domingo" required>
+      <label for="room-players-select">Número de jogadores</label>
+      <select id="room-players-select" name="maxPlayers"><option value="2">2 jogadores</option><option value="3">3 jogadores</option><option value="4">4 jogadores</option></select>
+      <label class="check-row" for="room-private-input"><input id="room-private-input" name="private" type="checkbox"> Sala privada (somente com código)</label>
       <button class="primary-button" id="find-match-button" type="submit">Criar sala</button>
     </form>
     <p class="online-status" id="create-room-status" role="status" aria-live="polite"></p>

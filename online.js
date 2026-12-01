@@ -390,6 +390,9 @@
     waitingRoom.hidden = false;
     leaveGameButton.hidden = false;
     waitingRoomName.textContent = room.name;
+    const waitingCode = document.querySelector("#waiting-room-code");
+    waitingCode.hidden = !room.code;
+    waitingCode.textContent = room.code ? `Código da sala: ${room.code}` : "";
     waitingOwnName.textContent = own?.nickname || activeNickname;
     if (window.BlefeAvatars.isValid(own?.avatar)) window.BlefeAvatars.render(waitingOwnAvatar, own.avatar);
     else waitingOwnAvatar.textContent = (own?.nickname || activeNickname).slice(0, 1).toUpperCase();
@@ -416,7 +419,7 @@
     logConnection(`Sala ${room.name}: ${players.length} jogador(es).`);
   }
 
-  function joinRoom(roomId, ranked) {
+  function joinRoom(roomId, ranked, code) {
     const token = ranked ? window.BlefeRanking.requireAccount() : window.BlefeProfile.getToken();
     if (ranked && !token) return;
     const identity = window.BlefeProfile.get();
@@ -425,7 +428,7 @@
       return;
     }
     activeNickname = identity.nickname;
-    send("join-room", { roomId, nickname: activeNickname, avatar: identity.avatar, token });
+    send("join-room", { roomId, code, nickname: activeNickname, avatar: identity.avatar, token });
   }
 
   function openSocket() {
@@ -623,6 +626,12 @@
     roomNameInput.focus();
   });
   document.querySelector("#close-create-room").addEventListener("click", () => createRoomDialog.close());
+  document.querySelector("#join-code-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const input = document.querySelector("#join-code-input");
+    const code = input.value.trim().toUpperCase();
+    if (code) joinRoom(null, false, code);
+  });
   leaveRoomButton.addEventListener("click", leaveRoom);
   leaveGameButton.addEventListener("click", leaveRoom);
 
@@ -635,7 +644,10 @@
       return;
     }
     activeNickname = identity.nickname;
-    send("create-room", { nickname: activeNickname, avatar: identity.avatar, token: window.BlefeProfile.getToken(), roomName });
+    send("create-room", { nickname: activeNickname, avatar: identity.avatar, token: window.BlefeProfile.getToken(), roomName,
+      maxPlayers: Number(document.querySelector("#room-players-select").value),
+      private: document.querySelector("#room-private-input").checked
+    });
   });
 
   chatForm.addEventListener("submit", (event) => {
