@@ -470,7 +470,7 @@ button { font: inherit; }
 .player-hud.is-active .hud-avatar { border-color: var(--lime); box-shadow: 0 0 18px rgba(201, 239, 116, .35); }
 
 .game-workspace {
-  width: 100%;
+  width: min(100%, calc(166.667svh + 12px));
   display: grid;
   grid-template-columns: minmax(0, 1fr) 240px;
   grid-template-rows: minmax(0, 1fr);
@@ -482,7 +482,6 @@ button { font: inherit; }
 .table-wrap {
   position: relative;
   width: 100%;
-  max-width: 880px;
   aspect-ratio: 5 / 3;
   flex: none;
   justify-self: center;
@@ -1049,8 +1048,7 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
   .main-menu { min-height: 72vh; padding: 20px 4px; }
   .game-shell { gap: 8px; padding: 8px 0 0; }
   .table-wrap {
-    width: 100%;
-    max-width: none;
+    width: min(100%, max(200px, calc(51.316svh - 110px)));
     aspect-ratio: 780 / 1520;
     margin: 0 auto;
     border-radius: 7px;

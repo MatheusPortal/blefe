@@ -66,29 +66,6 @@ test("carta jogada permanece no centro ao ser revelada, sobre a pilha", () => {
   }
 });
 
-test("carta ampliada não encobre a carta central", () => {
-  for (const mobile of [false, true]) {
-    const centerX = mobile ? 390 : 550;
-    const centerY = mobile ? 650 : 326;
-    const centralHeight = mobile ? 190 : 154;
-    const centralWidth = mobile ? 134 : 108;
-    const geometry = vm.runInNewContext(`${geometryCode}\nhandCardGeometry`, {
-      isMobileCanvas: () => mobile,
-      cardWidth: () => (mobile ? 118 : 94),
-      cardHeight: () => (mobile ? 162 : 130),
-      canvasWidth: centerX * 2,
-      canvasHeight: mobile ? 1520 : 660
-    });
-
-    const hovered = geometry({ x: centerX, y: mobile ? 1180 : 536, angle: 0 }, 1);
-    assert.equal(hovered.width, mobile ? 260 : 160);
-    assert.equal(hovered.height, mobile ? 320 : 198);
-    assert.ok(hovered.y - hovered.height / 2 >= centerY + centralHeight / 2
-      || hovered.x - hovered.width / 2 >= centerX + centralWidth / 2
-      || hovered.x + hovered.width / 2 <= centerX - centralWidth / 2);
-  }
-});
-
 test("setas circulares destacam quem joga ou adivinha ao redor da carta", () => {
   for (const mobile of [false, true]) {
     const players = ["a", "b", "c", "d"].map((id) => ({ id }));

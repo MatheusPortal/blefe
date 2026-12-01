@@ -37,10 +37,10 @@
   const TURN_SECONDS = 40;
   const RESULT_PAUSE_SECONDS = 4;
   const OPENING_RESULT_PAUSE_MS = 2400;
-  const MOBILE_CARD_WIDTH = 118;
-  const MOBILE_CARD_HEIGHT = 162;
-const DESKTOP_CARD_WIDTH = 94;
-const DESKTOP_CARD_HEIGHT = 130;
+  const MOBILE_CARD_WIDTH = 116;
+  const MOBILE_CARD_HEIGHT = 160;
+const DESKTOP_CARD_WIDTH = 116;
+const DESKTOP_CARD_HEIGHT = 160;
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
   const accessibleCards = document.querySelector("#accessible-cards");
@@ -2294,7 +2294,7 @@ const DESKTOP_CARD_HEIGHT = 130;
     const startX = canvasWidth / 2 - ((count - 1) * spacing) / 2;
     return Array.from({ length: count }, (_, index) => {
       const normalized = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
-      return { index, x: startX + index * spacing, y: (mobile ? 250 : 88) + Math.abs(normalized) * 9, width: 84, height: 118 };
+      return { index, x: startX + index * spacing, y: (mobile ? 250 : 88) + Math.abs(normalized) * 9, width: 94, height: 132 };
     });
   }
 
@@ -2365,10 +2365,10 @@ const DESKTOP_CARD_HEIGHT = 130;
       const canPlay = (roomState.phase === "play" && roomState.turnPlayerId === roomState.you)
         || (roomState.phase === "joker-swap" && roomState.jokerSelection?.ownerId === roomState.you);
       for (const layout of layouts) {
-        if (layout.index === hoverCard) continue;
+        if (canPlay && layout.index === hoverCard) continue;
         drawHandCard(ctx, layout, 0);
       }
-      if (hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
+      if (canPlay && hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
       if (hand.length > 0) {
         ctx.fillStyle = "rgba(226,238,221,.76)";
         ctx.font = `${isMobileCanvas() ? 14 : 9}px Consolas, monospace`;
@@ -2761,10 +2761,10 @@ const DESKTOP_CARD_HEIGHT = 130;
     if (compacted) return;
     const layouts = getPlayerCardLayouts();
     for (const layout of layouts) {
-      if (layout.index === hoverCard) continue;
+      if (canPlay && layout.index === hoverCard) continue;
       drawHandCard(ctx, layout, 0);
     }
-    if (hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
+    if (canPlay && hoverCard >= 0 && layouts[hoverCard]) drawHandCard(ctx, layouts[hoverCard], hoverProgress);
     if (state.players.player.hand.length > 0 && !compacted) {
       ctx.fillStyle = "rgba(226, 238, 221, .76)";
       ctx.font = `${mobile ? 14 : 9}px Consolas, monospace`;
@@ -2778,21 +2778,11 @@ const DESKTOP_CARD_HEIGHT = 130;
   }
 
   function handCardGeometry(layout, progress) {
-    const width = cardWidth() + ((isMobileCanvas() ? 260 : 160) - cardWidth()) * progress;
-    const height = cardHeight() + ((isMobileCanvas() ? 320 : 198) - cardHeight()) * progress;
-    let x = Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x));
-    const y = Math.min(canvasHeight - height / 2 - 4, layout.y - (isMobileCanvas() ? 120 : 46) * progress);
-    const centerY = isMobileCanvas() ? 650 : 326;
-    const centerHalfWidth = isMobileCanvas() ? 67 : 54;
-    const centerHalfHeight = isMobileCanvas() ? 95 : 77;
-    if (progress > .85 && y - height / 2 < centerY + centerHalfHeight
-      && x + width / 2 > canvasWidth / 2 - centerHalfWidth && x - width / 2 < canvasWidth / 2 + centerHalfWidth) {
-      x = layout.x < canvasWidth / 2 ? canvasWidth / 2 - centerHalfWidth - width / 2 - 4
-        : canvasWidth / 2 + centerHalfWidth + width / 2 + 4;
-    }
+    const width = cardWidth() + ((isMobileCanvas() ? 270 : 180) - cardWidth()) * progress;
+    const height = cardHeight() + ((isMobileCanvas() ? 390 : 240) - cardHeight()) * progress;
     return {
-      x,
-      y,
+      x: Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x)),
+      y: layout.y - (isMobileCanvas() ? 125 : 15) * progress,
       width,
       height,
       angle: layout.angle * (1 - progress)
