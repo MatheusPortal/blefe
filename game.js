@@ -37,8 +37,8 @@
   const TURN_SECONDS = 40;
   const RESULT_PAUSE_SECONDS = 4;
   const OPENING_RESULT_PAUSE_MS = 2400;
-  const CARD_WIDTH = 138;
-  const CARD_HEIGHT = 190;
+  const CARD_WIDTH = 118;
+  const CARD_HEIGHT = 162;
   const canvas = document.querySelector("#game-canvas");
   const context = canvas.getContext("2d");
   const accessibleCards = document.querySelector("#accessible-cards");
@@ -1971,7 +1971,9 @@
   }
 
   function getRoomOpponents() {
-      return roomState.players.filter((player) => player.id !== getRoomPlayer()?.id);
+      const ownIndex = roomState.players.findIndex((player) => player.id === getRoomPlayer()?.id);
+      const opponents = [...roomState.players.slice(ownIndex + 1), ...roomState.players.slice(0, ownIndex)];
+      return opponents.length === 3 ? [opponents[1], opponents[2], opponents[0]] : opponents;
   }
 
   function updateRoundIndicator(round, opening) {
@@ -2119,30 +2121,44 @@
     const room = roomState && onlineRole === "room";
     const players = room ? [getRoomPlayer(), ...getRoomOpponents()] : [state.players.player, state.players.ai];
     const guessing = room ? ["guess", "setup-guess"].includes(roomState.phase) : ["player-guess", "ai-guess", "setup-guess"].includes(state.phase);
-    ctx.save();
-    ctx.strokeStyle = guessing ? "#7ec9e8" : "#c9ef74";
-    ctx.lineWidth = mobile ? 5 : 3;
-    ctx.lineCap = "round";
+    const activeSeats = [];
     players.forEach((player, index) => {
       if (!player || player.eliminated) return;
       const owner = room ? player.id === roomState.turnPlayerId : (index === 0 ? state.startingPlayer === "player" : state.startingPlayer === "ai");
       const active = room
         ? roomState.phase === "setup-guess" || (roomState.phase === "guess" ? !owner : roomState.phase === "play" && owner)
         : state.phase === "setup-guess" || (["player-guess", "ai-guess"].includes(state.phase) ? !owner : ["player-play", "ai-play"].includes(state.phase) && owner);
-      if (!active) return;
-      const position = roomSeatPosition(index);
-      const dx = index === 2 ? 1 : index === 3 ? -1 : 0;
-      const dy = index === 0 ? 1 : index === 1 ? -1 : 0;
-      const offset = mobile ? 165 : 125;
-      const tipX = position.x - dx * offset;
-      const tipY = position.y - dy * offset;
-      const length = mobile ? 42 : 30;
+      if (active) activeSeats.push(index);
+    });
+    if (!activeSeats.length) return;
+
+    const centerX = canvasWidth / 2;
+    const centerY = mobile ? 650 : 326;
+    const radius = mobile ? 135 : 110;
+    const seatAngles = [Math.PI / 2, -Math.PI / 2, 0, Math.PI];
+    ctx.save();
+    ctx.strokeStyle = "rgba(226, 238, 221, .2)";
+    ctx.lineWidth = mobile ? 3 : 2;
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = guessing ? "#7ec9e8" : "#c9ef74";
+    ctx.lineWidth = mobile ? 5 : 3;
+    activeSeats.forEach((index) => {
+      const angle = seatAngles[index];
+      const tipX = centerX + radius * Math.cos(angle);
+      const tipY = centerY + radius * Math.sin(angle);
+      const tangentX = -Math.sin(angle);
+      const tangentY = Math.cos(angle);
+      const size = mobile ? 12 : 9;
       ctx.beginPath();
-      ctx.moveTo(tipX - dx * length, tipY - dy * length);
+      ctx.arc(centerX, centerY, radius, angle - .65, angle);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(tipX - tangentX * size - tangentY * size * .65, tipY - tangentY * size + tangentX * size * .65);
       ctx.lineTo(tipX, tipY);
-      ctx.moveTo(tipX - dx * 10 - dy * 8, tipY - dy * 10 - dx * 8);
-      ctx.lineTo(tipX, tipY);
-      ctx.lineTo(tipX - dx * 10 + dy * 8, tipY - dy * 10 + dx * 8);
+      ctx.lineTo(tipX - tangentX * size + tangentY * size * .65, tipY - tangentY * size - tangentX * size * .65);
       ctx.stroke();
     });
     ctx.restore();
@@ -2254,7 +2270,7 @@
       const spacing = count > 1 ? Math.min(mobile ? 38 : 25, (mobile ? 260 : 175) / (count - 1)) : 0;
       return Array.from({ length: count }, (_, index) => ({
         index, x: position.x, y: position.y + (index - (count - 1) / 2) * spacing,
-        width: mobile ? 100 : 80, height: mobile ? 140 : 112,
+        width: mobile ? 90 : 72, height: mobile ? 126 : 100,
         angle: seat === 2 ? Math.PI / 2 : -Math.PI / 2
       }));
     }
@@ -2262,7 +2278,7 @@
     const startX = canvasWidth / 2 - ((count - 1) * spacing) / 2;
     return Array.from({ length: count }, (_, index) => {
       const normalized = count > 1 ? (index / (count - 1)) * 2 - 1 : 0;
-      return { index, x: startX + index * spacing, y: (mobile ? 250 : 88) + Math.abs(normalized) * 9, width: 94, height: 132 };
+      return { index, x: startX + index * spacing, y: (mobile ? 250 : 88) + Math.abs(normalized) * 9, width: 84, height: 118 };
     });
   }
 
@@ -2322,9 +2338,9 @@
       const compacted = !roomState.spectator && ["setup-guess", "guess", "setup-result", "dice-roll"].includes(roomState.phase);
       if (compacted) {
         const mobile = isMobileCanvas();
-        const spacing = mobile ? 4 : 3;
+        const spacing = hand.length > 1 ? Math.min(mobile ? 4 : 3, 30 / (hand.length - 1)) : 0;
         hand.forEach((type, index) => {
-          drawCard(ctx, (mobile ? 70 : 70) + index * spacing, mobile ? 1050 : 470, type, mobile ? 72 : 62, mobile ? 98 : 84, index * .01);
+          drawCard(ctx, (mobile ? 160 : 185) + index * spacing, mobile ? 1050 : 470, type, mobile ? 72 : 62, mobile ? 98 : 84);
         });
         return;
       }
@@ -2616,8 +2632,8 @@
   function getOpponentCardLayouts() {
     const handSize = state.phase === "dealing" ? state.dealt.ai : state.players.ai.hand.length;
     const visibleCount = handSize;
-    const cardWidth = 94;
-    const cardHeight = 132;
+    const cardWidth = 84;
+    const cardHeight = 118;
     const mobile = isMobileCanvas();
     const spacing = visibleCount > 1
       ? Math.min(mobile ? 42 : 30, (mobile ? 460 : 520) / (visibleCount - 1))
@@ -2720,13 +2736,13 @@
   }
 
   function handCardGeometry(layout, progress) {
-    const width = CARD_WIDTH + ((isMobileCanvas() ? 330 : 260) - CARD_WIDTH) * progress;
-    const height = CARD_HEIGHT + ((isMobileCanvas() ? 500 : 390) - CARD_HEIGHT) * progress;
+    const width = CARD_WIDTH + ((isMobileCanvas() ? 260 : 205) - CARD_WIDTH) * progress;
+    const height = CARD_HEIGHT + ((isMobileCanvas() ? 320 : 250) - CARD_HEIGHT) * progress;
     let x = Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x));
-    const y = layout.y - (isMobileCanvas() ? 170 : 76) * progress;
+    const y = Math.min(canvasHeight - height / 2 - 4, layout.y - (isMobileCanvas() ? 120 : 46) * progress);
     const centerY = isMobileCanvas() ? 650 : 326;
-    const centerHalfWidth = isMobileCanvas() ? 75 : 60;
-    const centerHalfHeight = isMobileCanvas() ? 106 : 86;
+    const centerHalfWidth = isMobileCanvas() ? 67 : 54;
+    const centerHalfHeight = isMobileCanvas() ? 95 : 77;
     if (progress > .85 && y - height / 2 < centerY + centerHalfHeight
       && x + width / 2 > canvasWidth / 2 - centerHalfWidth && x - width / 2 < canvasWidth / 2 + centerHalfWidth) {
       x = layout.x < canvasWidth / 2 ? canvasWidth / 2 - centerHalfWidth - width / 2 - 4
@@ -2815,14 +2831,14 @@
     const eased = 1 - (1 - progress) ** 3;
     const x = origin.x + (canvasWidth / 2 - origin.x) * eased;
     const y = origin.y + ((mobile ? 650 : 326) - origin.y) * eased;
-    const width = mobile ? 150 : 120;
-    const height = mobile ? 212 : 172;
+    const width = mobile ? 134 : 108;
+    const height = mobile ? 190 : 154;
     drawCard(ctx, x - width / 2, y - height / 2, null, width, height, (1 - eased) * .15);
   }
 
   function drawDiscardPile(ctx, centerX, centerY, cards, hidden) {
-    const width = isMobileCanvas() ? 150 : 120;
-    const height = isMobileCanvas() ? 212 : 172;
+    const width = isMobileCanvas() ? 134 : 108;
+    const height = isMobileCanvas() ? 190 : 154;
     const visible = cards.slice(-8);
     visible.forEach((card, index) => {
       const depth = visible.length - index - 1 + (hidden ? 1 : 0);
@@ -2833,7 +2849,7 @@
   }
 
   function drawCardDetails(ctx, card, width, height) {
-    const scale = isMobileCanvas() ? 1.25 : 1;
+    const scale = width / 260;
     const pad = 14 * scale;
     const maxWidth = width - pad * 2;
     ctx.textAlign = "left";

@@ -396,10 +396,6 @@ button { font: inherit; }
   padding: 10px 0 0;
 }
 
-.match-header, .game-workspace {
-  width: min(100%, calc(166.667svh + 12px));
-}
-
 .match-header {
   position: absolute;
   inset: 0;
@@ -469,8 +465,9 @@ button { font: inherit; }
 .player-hud.is-active .hud-avatar { border-color: var(--lime); box-shadow: 0 0 18px rgba(201, 239, 116, .35); }
 
 .game-workspace {
+  width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) 240px;
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
   gap: 12px;
@@ -738,8 +735,8 @@ button { font: inherit; }
 .hint-button {
   position: absolute;
   z-index: 7;
-  bottom: 10%;
-  left: 12px;
+  bottom: 1%;
+  left: 18%;
   width: 44px;
   height: 44px;
   display: grid;
@@ -1028,7 +1025,7 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
 .chat-form button:disabled { opacity: .5; cursor: not-allowed; }
 
 @media (max-width: 650px) {
-  .app { width: calc(100% - 8px); }
+  .app { width: 100%; }
   .topbar { min-height: 45px; }
   .topbar { flex-wrap: wrap; }
   .brand-area { gap: 5px; }
@@ -1062,7 +1059,7 @@ dialog::backdrop { background: rgba(4, 10, 14, .75); backdrop-filter: blur(4px);
   .guess-card-emoji { font-size: clamp(16px, 5vw, 22px); }
   .guess-card-name { font-size: clamp(7px, 2vw, 9px); }
   .guess-card::after { height: 2px; }
-  .hint-button { bottom: 18%; left: 8px; }
+  .hint-button { bottom: 3%; left: 8px; }
   .primary-button { min-height: 33px; font-size: 9px; }
   .table-footer { min-height: 26px; gap: 6px; }
   .restart-button { font-size: 14px; }

@@ -13,6 +13,9 @@ const visualEffectCode = source.slice(source.indexOf("  function drawVisualEffec
 const accessibleCardsCode = source.slice(source.indexOf("  function renderAccessibleCards("), source.indexOf("  function renderActions("));
 const spectatorHandCode = source.slice(source.indexOf("  function drawSpectatorHand("), source.indexOf("  function drawTableSurface("));
 const seatCode = source.slice(source.indexOf("  function roomSeatPosition("), source.indexOf("  function drawTurnArrows("));
+const roomPlayersCode = source.slice(source.indexOf("  function getRoomPlayer("), source.indexOf("  function updateRoundIndicator("));
+const arrowCode = source.slice(source.indexOf("  function drawTurnArrows("), source.indexOf("  function drawRoomTable("));
+const roomHandCode = source.slice(source.indexOf("  function drawRoomHand("), source.indexOf("  function drawSpectatorHand("));
 const opponentHitCode = source.slice(source.indexOf("  function getRevealedOpponentLayouts("), source.indexOf("  function getOpponentCardLayouts("));
 
 test("ícone de som alterna estado e nome acessível", () => {
@@ -67,19 +70,84 @@ test("carta ampliada não encobre a carta central", () => {
   for (const mobile of [false, true]) {
     const centerX = mobile ? 390 : 550;
     const centerY = mobile ? 650 : 326;
-    const centralHeight = mobile ? 212 : 172;
-    const centralWidth = mobile ? 150 : 120;
+    const centralHeight = mobile ? 190 : 154;
+    const centralWidth = mobile ? 134 : 108;
     const geometry = vm.runInNewContext(`${geometryCode}\nhandCardGeometry`, {
       isMobileCanvas: () => mobile,
-      CARD_WIDTH: 138,
-      CARD_HEIGHT: 190,
-      canvasWidth: centerX * 2
+      CARD_WIDTH: 118,
+      CARD_HEIGHT: 162,
+      canvasWidth: centerX * 2,
+      canvasHeight: mobile ? 1520 : 660
     });
 
     const hovered = geometry({ x: centerX, y: mobile ? 1180 : 536, angle: 0 }, 1);
+    assert.equal(hovered.width, mobile ? 260 : 205);
+    assert.equal(hovered.height, mobile ? 320 : 250);
     assert.ok(hovered.y - hovered.height / 2 >= centerY + centralHeight / 2
       || hovered.x - hovered.width / 2 >= centerX + centralWidth / 2
       || hovered.x + hovered.width / 2 <= centerX - centralWidth / 2);
+  }
+});
+
+test("setas circulares destacam quem joga ou adivinha ao redor da carta", () => {
+  for (const mobile of [false, true]) {
+    const players = ["a", "b", "c", "d"].map((id) => ({ id }));
+    const roomState = { phase: "play", turnPlayerId: "c" };
+    const arcs = [];
+    const ctx = {
+      save() {}, restore() {}, beginPath() {}, stroke() {}, moveTo() {}, lineTo() {},
+      arc(...args) { arcs.push(args); }
+    };
+    const draw = vm.runInNewContext(`${arrowCode}\ndrawTurnArrows`, {
+      roomState, onlineRole: "room", getRoomPlayer: () => players[0],
+      getRoomOpponents: () => players.slice(1), isMobileCanvas: () => mobile,
+      canvasWidth: mobile ? 780 : 1100
+    });
+    draw(ctx);
+    assert.equal(arcs.length, 2);
+    assert.equal(arcs[0][0], mobile ? 390 : 550);
+    assert.equal(arcs[0][1], mobile ? 650 : 326);
+    assert.equal(arcs[0][2], mobile ? 135 : 110);
+    assert.equal(arcs[1][4], 0);
+    arcs.length = 0;
+    roomState.phase = "guess";
+    draw(ctx);
+    assert.equal(arcs.length, 4);
+    assert.deepEqual(arcs.slice(1).map((arc) => arc[4]), [Math.PI / 2, -Math.PI / 2, Math.PI]);
+    arcs.length = 0;
+    roomState.phase = "finished";
+    draw(ctx);
+    assert.equal(arcs.length, 0);
+  }
+});
+
+test("assentos de quatro jogadores seguem a ordem dos turnos no sentido horário", () => {
+  const roomState = {
+    spectator: false, you: "b",
+    players: ["a", "b", "c", "d"].map((id) => ({ id }))
+  };
+  const opponents = vm.runInNewContext(`${roomPlayersCode}\ngetRoomOpponents`, { roomState });
+  assert.deepEqual(Array.from(opponents(), (player) => player.id), ["d", "a", "c"]);
+  roomState.spectator = true;
+  assert.deepEqual(Array.from(opponents(), (player) => player.id), ["c", "d", "b"]);
+  roomState.players = roomState.players.slice(0, 2);
+  assert.deepEqual(Array.from(opponents(), (player) => player.id), ["b"]);
+});
+
+test("mão recolhida mantém distância do avatar mesmo com muitas cartas", () => {
+  for (const mobile of [false, true]) {
+    for (const count of [7, 42]) {
+      const cards = [];
+      const draw = vm.runInNewContext(`${roomHandCode}\ndrawRoomHand`, {
+        roomState: { spectator: false, phase: "guess" },
+        isMobileCanvas: () => mobile,
+        drawCard: (_ctx, x, y, _type, width, height) => cards.push({ x, y, width, height })
+      });
+      draw(null, Array(count).fill("leao"));
+      assert.equal(cards.length, count);
+      assert.ok(cards[0].x > (mobile ? 148.2 : 173.5));
+      assert.ok(cards.at(-1).x + cards.at(-1).width <= (mobile ? 262 : 277));
+    }
   }
 });
 

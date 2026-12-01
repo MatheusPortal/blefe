@@ -42,6 +42,7 @@ Para testar os cards do chat e uma partida online completa, execute `node --test
 - Suas cartas ficam abertas em leque na parte inferior. Passe o mouse para ampliá-las e ler as histórias e efeitos das regras; clique para jogar. Ao adivinhar, a mão se recolhe para o lado. As cartas dos adversários ficam viradas para baixo para os jogadores e abertas para os espectadores.
 - Na mesa de quatro pessoas, as cartas laterais ficam orientadas para seus jogadores, e cada avatar mantém os indicadores de vida, escudo e sorte.
 - A carta jogada fica virada para baixo no centro até o palpite e é revelada no mesmo lugar, sobre a pilha crescente de cartas já reveladas.
+- Ao redor da carta central, a seta circular verde marca quem joga; as azuis marcam quem deve adivinhar. Na mesa de quatro, os assentos seguem a ordem dos turnos no sentido horário.
 - Vida (vermelho), escudo (azul) e sorte (amarelo) ficam em uma roda segmentada ao redor do avatar de cada jogador; cada atributo tem limite de 5. O cronômetro e a rodada ficam em lados opostos da mesa, e o ícone de sorte aparece próximo à mão durante o palpite.
 - As cartas da mão e as escolhas do Coringa podem ser identificadas e acionadas por teclado ou leitor de tela.
 - As opções de palpite formam um leque de cartas. Ao lado da mesa, o chat exibe eventos do sistema, da conexão e resultados das cartas em cards; no modo offline, funciona como log sem envio de mensagens.
