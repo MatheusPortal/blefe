@@ -394,6 +394,7 @@ function startRoomGame(room) {
     publicDiscards: [],
     winnerId: null,
     jokerSelection: null,
+  swapChoice: null,
     deadlineTimer: null,
     eliminated: []
   };
@@ -436,7 +437,7 @@ function broadcastGame(room, phase = room.game?.phase, recipient = null) {
       tableTheme: game.tableTheme,
     cardBack: game.cardBack,
       turnPlayerId: game.turnPlayerId,
-      activeCard: ["setup-result", "dice-roll", "result", "finished", "joker-select"].includes(phase) ? game.activeCard : null,
+      activeCard: ["setup-result", "dice-roll", "result", "finished", "joker-select", "swap-target"].includes(phase) ? game.activeCard : null,
       tableCard: game.tableCard,
       publicDiscards: [...game.publicDiscards],
       hasActiveCard: Boolean(game.activeCard),
@@ -452,13 +453,14 @@ function broadcastGame(room, phase = room.game?.phase, recipient = null) {
       guesses: phase === "guess" || phase === "result" || phase === "finished"
         ? Object.fromEntries(game.guesses)
         : undefined,
-      lastResult: game.lastResult && ["result", "finished", "joker-reveal", "joker-select", "joker-swap"].includes(phase) ? {
+      lastResult: game.lastResult && ["result", "finished", "joker-reveal", "joker-select", "joker-swap", "swap-target"].includes(phase) ? {
         ...game.lastResult,
         outcomes: game.lastResult.outcomes.map(({ cards, ...outcome }) => ({
           ...outcome,
           cardsDrawn: cards.length
         }))
       } : null,
+      swapChoice: game.swapChoice && phase === "swap-target" ? { ...game.swapChoice, candidates: [...game.swapChoice.candidates] } : null,
       jokerSelection: game.jokerSelection ? {
         ownerId: game.jokerSelection.ownerId,
         targetId: game.jokerSelection.targetId,
@@ -491,11 +493,13 @@ function clearDeadlineTimer(game) {
     }
   }
 
-function scheduleDeadline(room) {
+const SWAP_TARGET_MS = 15_000;
+
+function scheduleDeadline(room, duration = 40_000) {
     const game = room.game;
     clearDeadlineTimer(game);
     if (!game || room.status !== "playing") return;
-    game.deadlineAt = Date.now() + 40_000;
+    game.deadlineAt = Date.now() + duration;
     game.deadlineTimer = setTimeout(() => {
       if (room.status !== "playing" || !game.deadlineAt) return;
       const expected = [...game.players.values()].filter((player) => player.alive);
@@ -533,6 +537,9 @@ function scheduleDeadline(room) {
           const owner = game.players.get(selection.ownerId);
           finishJokerSwap(room, Math.floor(Math.random() * owner.hand.length));
         }
+      } else if (game.phase === "swap-target" && game.swapChoice) {
+        const options = game.swapChoice.candidates.filter((id) => game.players.get(id)?.alive);
+        finishSwapTarget(room, options[Math.floor(Math.random() * options.length)] || game.swapChoice.candidates[0]);
       } else if (game.phase === "setup-guess") {
         const available = ["leao", "coelho", "vaca", "peixe", "tigre", "macaco", "elefante", "tartaruga"];
         for (const player of expected) {
@@ -550,7 +557,7 @@ function scheduleDeadline(room) {
         }
         resolveRound(room);
       }
-    }, 40_000);
+    }, duration);
   }
 
 function drawCards(game, player, count) {
@@ -642,8 +649,12 @@ function resolveEffect(game, type, owner, guesser, correct) {
     result.ownerShields = gainShield(owner, 1);
   } else if (type === "troca") {
     if (owner.hand.length > 0 && guesser.hand.length > 0) {
-      [owner.hand, guesser.hand] = [guesser.hand, owner.hand];
-      result.swappedWith = guesser.id;
+      if ([...game.players.values()].filter((player) => player.alive).length > 2) {
+        result.swapCandidate = true;
+      } else {
+        [owner.hand, guesser.hand] = [guesser.hand, owner.hand];
+        result.swappedWith = guesser.id;
+      }
     }
   } else if (type === "coringa") {
     const healed = Math.min(1, 5 - owner.hp);
@@ -738,6 +749,12 @@ function resolveRound(room) {
     if (guesser?.alive) outcomes.push(resolveEffect(game, game.activeCard, owner, guesser, guess === game.activeCard));
   }
 
+  const swapCandidates = outcomes.filter((outcome) => outcome.swapCandidate).map((outcome) => outcome.guesserId);
+  if (swapCandidates.length === 1) {
+    const swapped = game.players.get(swapCandidates[0]);
+    [owner.hand, swapped.hand] = [swapped.hand, owner.hand];
+    outcomes.find((outcome) => outcome.swapCandidate).swappedWith = swapped.id;
+  }
   game.lastResult = {
     card: game.activeCard,
     ownerId: owner.id,
@@ -789,16 +806,37 @@ function resolveRound(room) {
   game.tableCard = game.activeCard;
   game.phase = "result";
   if (game.jokerSelection) game.phase = "joker-reveal";
-  if (!game.jokerSelection) checkEliminationsAndWinner(room);
+  if (swapCandidates.length > 1) {
+    game.phase = "swap-target";
+    game.swapChoice = { ownerId: owner.id, candidates: swapCandidates };
+  }
+  if (!game.jokerSelection && game.phase === "result") checkEliminationsAndWinner(room);
   if (room.status === "playing") {
     if (game.phase === "result") {
       broadcastGame(room, game.phase);
       scheduleNextTurn(room);
     } else {
-      scheduleDeadline(room);
+      scheduleDeadline(room, game.phase === "swap-target" ? SWAP_TARGET_MS : undefined);
       broadcastGame(room, game.phase);
     }
   }
+}
+
+function finishSwapTarget(room, targetId) {
+  const game = room.game;
+  const choice = game.swapChoice;
+  const owner = game.players.get(choice.ownerId);
+  const target = game.players.get(targetId);
+  [owner.hand, target.hand] = [target.hand, owner.hand];
+  const outcome = game.lastResult.outcomes.find((item) => item.guesserId === targetId);
+  if (outcome) outcome.swappedWith = targetId;
+  game.lastResult.swappedWith = targetId;
+  game.swapChoice = null;
+  game.phase = "result";
+  clearDeadlineTimer(game);
+  checkEliminationsAndWinner(room);
+  if (room.status === "finished") return;
+  scheduleNextTurn(room);
 }
 
 function resolveOpening(room) {
@@ -946,6 +984,13 @@ function handleRoomAction(peer, action) {
     broadcastGame(room);
     return;
   }
+  if (action.action === "swap-target") {
+    const choice = game.swapChoice;
+    if (game.phase !== "swap-target" || !choice || choice.ownerId !== player.id || !choice.candidates.includes(action.targetId)
+      || !game.players.get(action.targetId)?.alive) throw new Error("Escolha de troca inválida.");
+    finishSwapTarget(room, action.targetId);
+    return;
+  }
   if (action.action === "joker-reveal") {
     const selection = game.jokerSelection;
     const target = selection && game.players.get(selection.targetId);
@@ -1068,6 +1113,7 @@ function finishJokerSwap(room, ownIndex) {
   const target = game.players.get(selection.targetId);
   [owner.hand[ownIndex], target.hand[selection.chosenIndex]] = [target.hand[selection.chosenIndex], owner.hand[ownIndex]];
   game.lastResult.jokerSwap = true;
+  game.lastResult.jokerSwapWith = target.id;
   game.jokerSelection = null;
   game.phase = "result";
   clearDeadlineTimer(game);

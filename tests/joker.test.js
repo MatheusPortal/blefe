@@ -199,6 +199,28 @@ test("Troca automática no servidor respeita palpite e vitória com a última ca
   }
 });
 
+test("Troca com 3 jogadores abre escolha de alvo de 15s e só o dono decide", () => {
+  const f = fixture(["leao", "tigre"], ["peixe"]);
+  const third = { id: "c", nickname: "C", peer: { id: "c", publicId: "c", nickname: "C", room: f.room, socket: { readyState: 1, send() {} } },
+    hand: ["vaca"], hp: 4, shields: 0, luck: 0, alive: true };
+  f.room.game.players.set("c", third);
+  f.room.game.turnOrder.push("c");
+  f.room.players.set("c", third.peer);
+  f.room.game.activeCard = "troca";
+  f.room.game.guesses = new Map([["b", "vaca"], ["c", "vaca"]]);
+  f.resolveRound(f.room);
+  assert.equal(f.room.game.phase, "swap-target");
+  assert.deepEqual(f.owner.hand, ["leao", "tigre"]);
+  assert.deepEqual([...f.room.game.swapChoice.candidates], ["b", "c"]);
+  assert.throws(() => f.handleRoomAction(f.targetPeer, { action: "swap-target", targetId: "c" }), /inválida/);
+  f.handleRoomAction(f.ownerPeer, { action: "swap-target", targetId: "c" });
+  assert.deepEqual(f.owner.hand, ["vaca"]);
+  assert.deepEqual(third.hand, ["leao", "tigre"]);
+  assert.deepEqual(f.target.hand, ["peixe"]);
+  assert.equal(f.room.game.phase, "result");
+  assert.equal(f.room.game.lastResult.swappedWith, "c");
+});
+
 test("prazos completam as três etapas e abertura repetida não duplica a pilha", () => {
   const f = fixture(["tigre"], ["peixe", "vaca"]);
   f.resolveRound(f.room);
@@ -233,7 +255,7 @@ function offlineFixture(owner, ownerHand, targetHand, cardType = "coringa") {
   };
   const context = {
     state, window: { clearInterval() {} }, clockInterval: null,
-    playResultSound() {}, playSwapSound() {}, resolveCardEffect: () => "Coringa",
+    playResultSound() {}, playSwapSound() {}, startSwapAnimation() {}, resolveCardEffect: () => "Coringa",
     getPlayerAttributes: (player) => ({ hp: player.hp, cards: player.hand.length }),
     createAttributeAnimations: () => [], animateAttributeChanges() {}, triggerVisualEffect() {},
     recordResolvedGuess() {}, recordSystemEvent() {}, render() {}, beginTimedPhase() {},

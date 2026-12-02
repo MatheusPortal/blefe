@@ -74,6 +74,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 ## 5. Histórico resumido
 - 1.5.0: referência de tamanho de mesa, cartas e hover.
 - 1.7.0: salas 2–4, privadas por código, temas e versos novos, spinner corrigido.
+- 1.10.0: monte EXTRAS oculto na fase de palpite; animação de troca (Troca e Coringa); na Troca com 3+ jogadores o dono escolhe o alvo em 15 s (fase `swap-target`, timeout aleatório); chat da sala mais largo (340px).
 - 1.9.0: mesa mais alta (canvas 1100×720), hover maior, botão Nova partida na barra superior (ordem: nova partida, som, ajuda, sair).
 - 1.8.0: formulário/código de sala redesenhados, rank top 20 com avatares, setas estilo UNO, lobby minimalista,
   nomes aleatórios de salas, este guia.

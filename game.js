@@ -121,6 +121,11 @@ const DESKTOP_CARD_HEIGHT = 160;
   let roomClockInterval = null;
   let cardFlight = null;
   let cardFlightFrame = null;
+  const SWAP_ANIMATION_MS = 1300;
+  const GUESS_PHASES = ["player-guess", "ai-guess", "setup-guess"];
+  let swapAnimation = null;
+  let swapAnimationFrame = null;
+  let lastSwapKey = "";
   let systemEventSequence = 0;
   let lastSystemEventId = 0;
   let globalLearning = createLocalLearningModel();
@@ -285,6 +290,19 @@ const DESKTOP_CARD_HEIGHT = 160;
         && !previous.lastResult) {
         const outcome = snapshot.lastResult.outcomes.find((item) => item.guesserId === snapshot.you);
         if (outcome) playResultSound(outcome.correct);
+      }
+    }
+    if (snapshot.lastResult && (snapshot.lastResult.swappedWith || snapshot.lastResult.jokerSwapWith)) {
+      const order = snapshot.players.map((player) => player.id);
+      const seats = [getRoomPlayer(), ...getRoomOpponents()].map((player) => player?.id);
+      const joker = Boolean(snapshot.lastResult.jokerSwapWith);
+      const key = `${snapshot.roomId}:${snapshot.round}:${joker ? "joker" : "swap"}`;
+      const target = snapshot.lastResult.swappedWith || snapshot.lastResult.jokerSwapWith;
+      if (key !== lastSwapKey && order.length && previous) {
+        lastSwapKey = key;
+        const from = seats.indexOf(snapshot.lastResult.ownerId);
+        const to = seats.indexOf(target);
+        if (from >= 0 && to >= 0) startSwapAnimation(from, to, joker ? 1 : 5, joker ? "CORINGA" : "TROCA DE MÃOS");
       }
     }
     updateRoomClock();
@@ -974,6 +992,7 @@ const DESKTOP_CARD_HEIGHT = 160;
         [owner.hand, guesser.hand] = [guesser.hand, owner.hand];
         state.aiHasJoker = state.players.ai.hand.includes("coringa");
         triggerVisualEffect("swap");
+        startSwapAnimation(ownerKey === "player" ? 0 : 1, guesserKey === "player" ? 0 : 1, 5, "TROCA DE MÃOS");
         playSwapSound();
         return "as mãos foram trocadas automaticamente";
       default:
@@ -1348,6 +1367,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     const target = state.players[targetKey];
     const ownHand = state.players[owner].hand;
     [ownHand[index], target.hand[chosenIndex]] = [target.hand[chosenIndex], ownHand[index]];
+    startSwapAnimation(owner === "player" ? 0 : 1, targetKey === "player" ? 0 : 1, 1, "CORINGA");
     state.aiHasJoker = state.players.ai.hand.includes("coringa");
     state.lastReveal.summary = `${state.players[owner].name} trocou uma carta com ${target.name} usando o Coringa.`;
     state.lastReveal.effectSummary = `${state.lastReveal.effectSummary}; trocou uma carta`;
@@ -2033,6 +2053,13 @@ const DESKTOP_CARD_HEIGHT = 160;
       [ownHud, opponentHud, ...sideHuds].forEach((hud, index) => {
         const player = players[index];
         updatePlayerHud(hud, player, roomState.phase !== "finished" && roomState.turnPlayerId === player?.id);
+        hud.dataset.playerId = player?.id || "";
+        const candidate = roomState.phase === "swap-target" && roomState.swapChoice?.ownerId === roomState.you
+          && roomState.swapChoice.candidates.includes(player?.id);
+        hud.classList.toggle("is-swap-candidate", Boolean(candidate));
+        if (candidate) hud.setAttribute("role", "button");
+        else hud.removeAttribute("role");
+        hud.tabIndex = candidate ? 0 : -1;
       });
       gameShell.classList.toggle("has-four-players", roomState.players.length > 2);
       updateRoundIndicator(roomState.round, roomState.opening);
@@ -2076,6 +2103,10 @@ const DESKTOP_CARD_HEIGHT = 160;
         ? `Assistindo à partida entre ${roomState.players.map((player) => player.nickname).join(" e ")}. Rodada ${roomState.round}.`
         : roomState.phase === "play"
         ? `${roomState.turnPlayerId === roomState.you ? "Sua vez" : `Vez de ${owner?.nickname || "jogador"}`}. Rodada ${roomState.round}.`
+        : roomState.phase === "swap-target"
+        ? roomState.swapChoice?.ownerId === roomState.you
+          ? "Troca: escolha o jogador com quem trocar de mão em 15 segundos."
+          : "Aguardando o jogador escolher com quem trocar de mão."
         : roomState.phase === "setup-guess"
           ? "Palpite de abertura. Adivinhe a carta central."
           : roomState.phase === "joker-reveal"
@@ -2204,10 +2235,13 @@ const DESKTOP_CARD_HEIGHT = 160;
       drawDiscardPile(ctx, width / 2, centerY, roomState.publicDiscards || [],
         ["setup-guess", "guess"].includes(roomState.phase));
       if (own && !own.eliminated) drawRoomHand(ctx, own.hand || []);
-      drawRoomExtraDeck(ctx);
+      if (!["setup-guess", "guess"].includes(roomState.phase)) drawRoomExtraDeck(ctx);
       drawRoomGuessMarkers(ctx);
       drawTurnArrows(ctx);
       drawCardFlight(ctx);
+      drawSwapAnimation(ctx);
+      if (roomState.phase === "swap-target") drawSwapTargetBanner(ctx);
+    
       if (roomState.phase === "dice-roll" && roomState.dice && own && opponent) {
         if (roomState.players.length > 2) {
           [own, ...opponents].forEach((player, index) => {
@@ -2279,6 +2313,33 @@ const DESKTOP_CARD_HEIGHT = 160;
         }
       }
 
+  }
+
+  function drawSwapTargetBanner(ctx) {
+    const choice = roomState.swapChoice;
+    if (!choice) return;
+    const mobile = isMobileCanvas();
+    const mine = choice.ownerId === roomState.you;
+    const owner = roomState.players.find((player) => player.id === choice.ownerId);
+    const seconds = Math.max(0, Math.ceil(((roomState.deadlineAt || Date.now()) - Date.now()) / 1000));
+    const text = mine ? `ESCOLHA COM QUEM TROCAR · ${seconds}s` : `${(owner?.nickname || "Jogador").toUpperCase()} ESTÁ ESCOLHENDO A TROCA · ${seconds}s`;
+    const centerY = mobile ? 650 : 356;
+    ctx.save();
+    ctx.font = `bold ${mobile ? 20 : 14}px Segoe UI, sans-serif`;
+    const width = ctx.measureText(text).width + 36;
+    const height = mobile ? 44 : 34;
+    ctx.fillStyle = "rgba(8,20,14,.82)";
+    ctx.strokeStyle = mine ? "#d9c477" : "rgba(226,238,221,.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(canvasWidth / 2 - width / 2, centerY - height / 2, width, height, 12);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = mine ? "#f1e3a3" : "#e2eedd";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, canvasWidth / 2, centerY + 1);
+    ctx.restore();
   }
 
   function getRoomOpponentCardLayouts(opponent) {
@@ -2500,7 +2561,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     ctx.ellipse(width / 2, height / 2 + 5, 466, 239, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    drawExtraDeck(ctx);
+    if (!GUESS_PHASES.includes(state.phase)) drawExtraDeck(ctx);
     drawAiHand(ctx);
     drawCenter(ctx, width / 2, 356);
     drawPlayerHand(ctx);
@@ -2509,6 +2570,7 @@ const DESKTOP_CARD_HEIGHT = 160;
 
     drawTurnArrows(ctx);
     drawCardFlight(ctx);
+    drawSwapAnimation(ctx);
 
     if (state.phase === "dice-roll") drawDice(ctx);
 
@@ -2536,7 +2598,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     ctx.ellipse(width / 2, height / 2, width * .46, height * .46, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    drawExtraDeck(ctx);
+    if (!GUESS_PHASES.includes(state.phase)) drawExtraDeck(ctx);
     drawAiHand(ctx);
     drawCenter(ctx, width / 2, 650);
     drawPlayerHand(ctx);
@@ -2545,6 +2607,7 @@ const DESKTOP_CARD_HEIGHT = 160;
 
     drawTurnArrows(ctx);
     drawCardFlight(ctx);
+    drawSwapAnimation(ctx);
 
     if (state.phase === "dice-roll") drawDice(ctx);
   }
@@ -2839,8 +2902,67 @@ const DESKTOP_CARD_HEIGHT = 160;
     ctx.restore();
   }
 
-  function startCardFlight(seat) {
-    if (cardFlightFrame !== null) window.cancelAnimationFrame(cardFlightFrame);
+  function startSwapAnimation(fromSeat, toSeat, count, label) {
+    if (swapAnimationFrame !== null) window.cancelAnimationFrame(swapAnimationFrame);
+    swapAnimationFrame = null;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      swapAnimation = null;
+      return;
+    }
+    swapAnimation = { fromSeat, toSeat, count: Math.max(1, Math.min(5, count)), label, started: performance.now() };
+    const animate = () => {
+      if (!swapAnimation || (!state && !roomState)) {
+        swapAnimationFrame = null;
+        return;
+      }
+      if (performance.now() - swapAnimation.started >= SWAP_ANIMATION_MS) swapAnimation = null;
+      drawTable();
+      swapAnimationFrame = swapAnimation ? window.requestAnimationFrame(animate) : null;
+    };
+    swapAnimationFrame = window.requestAnimationFrame(animate);
+  }
+
+  function drawSwapAnimation(ctx) {
+    if (!swapAnimation) return;
+    const mobile = isMobileCanvas();
+    const from = roomSeatPosition(swapAnimation.fromSeat);
+    const to = roomSeatPosition(swapAnimation.toSeat);
+    const centerX = canvasWidth / 2;
+    const centerY = mobile ? 650 : 356;
+    const elapsed = performance.now() - swapAnimation.started;
+    const width = mobile ? 70 : 54;
+    const height = mobile ? 100 : 78;
+    const stagger = 90;
+    ctx.save();
+    for (let index = 0; index < swapAnimation.count; index += 1) {
+      const progress = Math.max(0, Math.min(1, (elapsed - index * stagger) / (SWAP_ANIMATION_MS - 5 * stagger)));
+      if (progress <= 0 || progress >= 1) continue;
+      const eased = progress < .5 ? 2 * progress * progress : 1 - (-2 * progress + 2) ** 2 / 2;
+      const lift = Math.sin(progress * Math.PI) * (mobile ? 90 : 60);
+      for (const [a, b, side] of [[from, to, 1], [to, from, -1]]) {
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const length = Math.hypot(dx, dy) || 1;
+        const x = a.x + dx * eased - (dy / length) * lift * side;
+        const y = a.y + dy * eased + (dx / length) * lift * side;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((eased - .5) * .6 * side);
+        drawCard(ctx, -width / 2, -height / 2, null, width, height);
+        ctx.restore();
+      }
+    }
+    const fade = Math.min(1, elapsed / 200, (SWAP_ANIMATION_MS - elapsed) / 300);
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.fillStyle = "#d9c477";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = `bold ${mobile ? 22 : 16}px 'Segoe UI', sans-serif`;
+    ctx.fillText(`⇄ ${swapAnimation.label}`, centerX, centerY - (mobile ? 150 : 100));
+    ctx.restore();
+  }
+
+  function startCardFlight(seat) {    if (cardFlightFrame !== null) window.cancelAnimationFrame(cardFlightFrame);
     cardFlightFrame = null;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       cardFlight = null;
@@ -3164,8 +3286,44 @@ const DESKTOP_CARD_HEIGHT = 160;
     if (state?.phase === "player-play" || selectingJoker) drawTable();
   }
 
+  function opponentHandAtPointer(event, opponent) {
+    const rect = canvas.getBoundingClientRect();
+    const x = (event.clientX - rect.left) * (canvasWidth / rect.width);
+    const y = (event.clientY - rect.top) * (canvasHeight / rect.height);
+    return getRoomOpponentCardLayouts(opponent).some((layout) => {
+      const vertical = layout.angle !== undefined;
+      const halfWidth = (vertical ? layout.height : layout.width) / 2;
+      const halfHeight = (vertical ? layout.width : layout.height) / 2;
+      return Math.abs(x - layout.x) <= halfWidth && Math.abs(y - layout.y) <= halfHeight;
+    });
+  }
+
+  function chooseSwapTarget(playerId) {
+    const choice = roomState?.swapChoice;
+    if (roomState?.phase !== "swap-target" || choice?.ownerId !== roomState.you || !choice.candidates.includes(playerId)) return false;
+    return roomSession?.sendAction({ action: "swap-target", targetId: playerId }) !== false;
+  }
+
+  gameShell.addEventListener("click", (event) => {
+    const hud = event.target.closest?.(".player-hud.is-swap-candidate");
+    if (hud) chooseSwapTarget(hud.dataset.playerId);
+  });
+  gameShell.addEventListener("keydown", (event) => {
+    const hud = event.target.closest?.(".player-hud.is-swap-candidate");
+    if (hud && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      chooseSwapTarget(hud.dataset.playerId);
+    }
+  });
+
   function handleCanvasClick(event) {
     if (roomState && onlineRole === "room") {
+      if (roomState.phase === "swap-target" && roomState.swapChoice?.ownerId === roomState.you) {
+        const target = getRoomOpponents().find((player) => roomState.swapChoice.candidates.includes(player.id)
+          && opponentHandAtPointer(event, player));
+        if (target) chooseSwapTarget(target.id);
+        return;
+      }
       if (roomState.phase === "joker-reveal" && roomState.jokerSelection?.ownerId === roomState.you) {
         const opponent = roomState.players.find((player) => player.id === roomState.jokerSelection.targetId);
         const index = opponent ? getRoomOpponentCardAtPointer(event, opponent) : -1;

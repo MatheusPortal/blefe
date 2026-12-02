@@ -536,11 +536,16 @@ button { font: inherit; }
   font-weight: 700;
 }
 .player-hud.is-active .hud-avatar { border-color: var(--lime); box-shadow: 0 0 18px rgba(201, 239, 116, .35); }
+.player-hud.is-swap-candidate { cursor: pointer; z-index: 5; }
+.player-hud.is-swap-candidate .hud-avatar { border-color: #d9c477; animation: swap-candidate-pulse 1s ease-in-out infinite; }
+.player-hud.is-swap-candidate:hover .hud-avatar, .player-hud.is-swap-candidate:focus-visible .hud-avatar { transform: scale(1.12); }
+@keyframes swap-candidate-pulse { 0%, 100% { box-shadow: 0 0 6px rgba(217, 196, 119, .4); } 50% { box-shadow: 0 0 22px rgba(217, 196, 119, .9); } }
+@media (prefers-reduced-motion: reduce) { .player-hud.is-swap-candidate .hud-avatar { animation: none; } }
 
 .game-workspace {
-  width: min(100%, calc(176svh + 12px));
+  width: min(100%, calc(176svh + 112px));
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 340px;
   grid-template-rows: minmax(0, 1fr);
   align-items: stretch;
   gap: 12px;
