@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const source = await readFile(new URL("../version-check.js", import.meta.url), "utf8");
 
-function setup(protocol = "https:") {
+function setup(protocol = "https:", userAgent = "") {
   const elements = Object.fromEntries(["#app-version", "#version-status", "#version-update", "#game-shell"]
     .map((key) => [key, { hidden: key !== "#game-shell", textContent: "", listeners: {},
       addEventListener(type, callback) { this.listeners[type] = callback; } }]));
@@ -24,6 +24,7 @@ function setup(protocol = "https:") {
   let confirm = false;
   let interval;
   const window = {
+    navigator: { userAgent },
     location: { protocol, href: `${protocol}//example.test/index.html`, reload() { reloads += 1; } },
     confirm: () => confirm,
     setTimeout() { return 1; },
@@ -59,15 +60,20 @@ test("versão da página, arquivos e pacotes permanecem sincronizados", async ()
   const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
   const manifest = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
   const lock = JSON.parse(await readFile(new URL("../package-lock.json", import.meta.url), "utf8"));
+  const android = await readFile(new URL("../android/app/build.gradle", import.meta.url), "utf8");
   const version = html.match(/<meta name="application-version" content="([^"]+)">/)[1];
   assert.equal(version, manifest.version);
   assert.equal(version, lock.version);
   assert.equal(version, lock.packages[""].version);
+  assert.equal(android.match(/versionName "([^"]+)"/)[1], version);
   const assets = [...html.matchAll(/(?:href|src)="([^"]+\.(?:js|css))\?v=([^"]+)"/g)];
   assert.deepEqual(assets.map((match) => match[1]).sort(), [
     "ai-policy.js", "avatars.js", "game.js", "online.js", "ranking-client.js", "style.css", "version-check.js"
   ]);
   for (const asset of assets) assert.equal(asset[2], version);
+  const logos = [...html.matchAll(/(?:href|src)="logo\.png\?v=([^"]+)"/g)];
+  assert.equal(logos.length, 2);
+  for (const logo of logos) assert.equal(logo[1], version);
 });
 
 test("imagem de produção inclui o catálogo de avatares compartilhado", async () => {
@@ -123,4 +129,12 @@ test("versão permanece visível quando o jogo é aberto como arquivo offline", 
   const fixture = setup("file:");
   assert.equal(fixture.elements["#app-version"].textContent, "v1.1.0");
   assert.match(fixture.elements["#version-status"].textContent, /offline/);
+});
+
+test("aplicativos nativos não oferecem atualização da página local", () => {
+  const fixture = setup("https:", "WebView BlefeDeMesaApp/1");
+  assert.equal(fixture.elements["#app-version"].textContent, "v1.1.0");
+  assert.equal(fixture.elements["#version-status"].textContent, "Atualize instalando nova versão");
+  assert.equal(fixture.elements["#version-update"].hidden, true);
+  assert.equal(fixture.elements["#version-update"].listeners.click, undefined);
 });

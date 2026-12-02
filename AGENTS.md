@@ -29,6 +29,9 @@ Erros e acertos aplicam efeitos de vida, escudo, sorte e cartas (definidos em `C
 | `server.js` | HTTP + WebSocket, salas, partidas, nomes de salas, API de conta/ranking |
 | `ranking.js` / `ranking-client.js` | Backend e UI de contas/ranking |
 | `avatars.js`, `ai-policy.js`, `version-check.js` | Avatares, IA, checagem de versão |
+| `logo.png`, `logo.ico` | Identidade do site e ícone Windows |
+| `android/` | WebView Android com arquivos locais e API remota |
+| `desktop/` | Aplicativo Electron e empacotamento Windows x64 |
 | `tests/*.test.js` | Testes (`node:test`) |
 
 ## 2. Identidade visual
@@ -64,6 +67,9 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 - `tests/render.test.js` e `tests/joker.test.js` extraem trechos de `game.js`/`server.js` por nome de função e rodam em
   `vm`: evite novas globais usadas por essas funções e ajuste os testes ao mudar o desenho.
 - Cache do navegador: o `?v=` em `index.html` acompanha a versão.
+- Aplicativos usam arquivos locais em `https://blefe-de-mesa.onrender.com/assets/` e API/WebSocket na mesma origem; preservar o offline e o encaminhamento remoto. Link de confirmação de conta abre no navegador externo.
+- Sincronizar também `versionName` e incrementar `versionCode` em `android/app/build.gradle`. Aplicativos exigem nova compilação para atualizar; APK debug não é para publicação.
+- Builds e limitações de assinatura/publicação estão no README. O build Windows exige Node 22.12+ em Windows x64; servidor continua suportando Node 20+.
 
 ## 4. Validação e entrega
 
@@ -75,6 +81,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.12.0: logo do felino no site, aplicativo Android (APK de teste) e pacote Windows portátil com jogo local e API remota.
 - 1.11.0: tutorial visual em partida, 300 avatares pesquisáveis, seleção de mãos grandes e confirmação de jogadas online.
 - 1.10.1: mesa mobile ampliada, espera e contagem regressiva minimalistas, spinner lento e desenho do canvas otimizado.
 - 1.5.0: referência de tamanho de mesa, cartas e hover.

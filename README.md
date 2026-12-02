@@ -34,6 +34,23 @@ Os resultados são determinados pelo servidor, mas contas múltiplas e partidas 
 Para validar a sintaxe dos arquivos JavaScript, execute `npm run check`.
 Para testar os cards do chat e uma partida online completa, execute `node --test`.
 
+### Aplicativos Android e Windows
+
+Os aplicativos incluem os arquivos do jogo e permitem jogar como visitante sem internet. Contas, ranking e partidas online usam `https://blefe-de-mesa.onrender.com`; a disponibilidade e a latência dependem do servidor e da rede. Os arquivos locais são carregados sob `/assets/` na mesma origem da API; o servidor continua atendendo às demais rotas. A confirmação de e-mail abre no navegador externo: confirme a conta ali e depois entre manualmente no aplicativo.
+
+**Android:** requer JDK 17 e Android SDK com plataforma 35 e Build-Tools 34. No Windows, configure `JAVA_HOME` e `ANDROID_HOME` e execute:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+O APK fica em `android/app/build/outputs/apk/debug/app-debug.apk`, usa o identificador `com.matheusportal.blefedemesa` e requer Android 6.0 (API 23) ou superior. É assinado com chave de depuração e serve apenas para testes. Para publicação, gere uma versão release com chave própria protegida e siga as exigências da loja. Em Windows, caminhos com caracteres não ASCII podem exigir `-Pandroid.overridePathCheck=true`; prefira uma pasta sem acentos. O Android WebView deve estar atualizado.
+
+**Windows x64:** requer Node.js 22.12 ou superior para as ferramentas de compilação. Em um Windows x64, execute `npm ci` e `npm run build:windows`. A pasta criada em `dist` contém `Blefe de Mesa.exe` e os arquivos necessários; mantenha-os juntos. O executável é portátil e não possui assinatura de código. Ele pode ser preparado para distribuição via Steam, mas não inclui integração com Steamworks: publicação exige conta, configuração do aplicativo e envio do build pela Steamworks/SteamPipe, além da revisão da Valve.
+
+Para atualizar os aplicativos, distribua uma nova compilação: atualizar a página não substitui os arquivos incluídos. A versão Android requer `versionCode` maior a cada publicação. Mantenha `versionName`, a versão npm, a meta e os parâmetros de cache do HTML sincronizados.
+
 ## Regras desta versão
 
 - Cada jogador começa com 5 vidas e 7 cartas sorteadas.
@@ -92,7 +109,7 @@ Para publicar o modo online no Render, use o Blueprint definido em `render.yaml`
 
 O projeto é versionado localmente com Git na branch `main` e está conectado ao repositório [MatheusPortal/blefe](https://github.com/MatheusPortal/blefe). Para publicar novas versões no GitHub, autentique o GitHub neste computador e execute `git push -u origin main`.
 
-O cabeçalho mostra a versão carregada e, quando há uma versão mais recente publicada, oferece um botão para atualizar a página. A verificação ocorre ao abrir a página, a cada cinco minutos e ao voltar à aba ou recuperar a conexão. Atualizar durante uma partida exige confirmação. Ao abrir o arquivo diretamente, o jogo mostra a versão, mas não consegue verificar atualizações.
+No navegador, o cabeçalho mostra a versão carregada e, quando há uma versão mais recente publicada, oferece um botão para atualizar a página. A verificação ocorre ao abrir a página, a cada cinco minutos e ao voltar à aba ou recuperar a conexão. Atualizar durante uma partida exige confirmação. Ao abrir o arquivo diretamente, o jogo mostra a versão, mas não consegue verificar atualizações. Nos aplicativos nativos, a atualização depende de uma nova compilação.
 
 Em cada publicação, atualize a versão com `npm version X.Y.Z --no-git-tag-version` e altere em `index.html` o valor da meta `application-version` e o parâmetro `v` dos arquivos CSS e JavaScript para a mesma versão. Isso permite detectar a atualização e carregar os arquivos da nova versão; o teste de versão verifica a consistência.
 

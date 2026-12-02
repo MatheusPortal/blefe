@@ -21,6 +21,11 @@
   }
   versionElement.textContent = `v${version}`;
 
+  if (window.navigator?.userAgent?.includes("BlefeDeMesaApp/")) {
+    statusElement.textContent = "Atualize instalando nova versão";
+    return;
+  }
+
   updateButton.addEventListener("click", () => {
     if (!gameShell.hidden && !window.confirm("Atualizar a página encerrará a partida em andamento. Continuar?")) return;
     window.location.reload();

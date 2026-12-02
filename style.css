@@ -93,12 +93,10 @@ button { font: inherit; }
 .brand-mark {
   width: 29px;
   height: 29px;
-  display: grid;
-  place-items: center;
-  color: #16211e;
-  background: var(--lime);
-  border-radius: 8px;
-  font-size: 17px;
+  display: block;
+  object-fit: contain;
+  background: var(--text);
+  border-radius: 7px;
 }
 
 .text-button, .restart-button, .icon-button {

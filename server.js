@@ -31,6 +31,7 @@ const staticFiles = new Map([
   ["/", ["index.html", "text/html; charset=utf-8"]],
   ["/index.html", ["index.html", "text/html; charset=utf-8"]],
   ["/style.css", ["style.css", "text/css; charset=utf-8"]],
+  ["/logo.png", ["logo.png", "image/png"]],
   ["/avatars.js", ["avatars.js", "text/javascript; charset=utf-8"]],
   ["/game.js", ["game.js", "text/javascript; charset=utf-8"]],
   ["/ai-policy.js", ["ai-policy.js", "text/javascript; charset=utf-8"]],

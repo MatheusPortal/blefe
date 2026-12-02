@@ -1,0 +1,43 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.matheusportal.blefedemesa"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.matheusportal.blefedemesa"
+        minSdk 23
+        targetSdk 35
+        versionCode 11200
+        versionName "1.12.0"
+    }
+
+    sourceSets {
+        main.assets.srcDir layout.buildDirectory.dir("generated/game-assets")
+        main.res.srcDir layout.buildDirectory.dir("generated/game-res")
+    }
+}
+
+def gameFiles = ["index.html", "style.css", "logo.png", "avatars.js", "ai-policy.js",
+                 "game.js", "online.js", "ranking-client.js", "version-check.js"]
+
+tasks.register("copyGameAssets", Copy) {
+    from(rootProject.projectDir.parentFile)
+    include(gameFiles)
+    into(layout.buildDirectory.dir("generated/game-assets"))
+}
+
+tasks.register("copyGameIcon", Copy) {
+    from(rootProject.projectDir.parentFile) { include "logo.png" }
+    into(layout.buildDirectory.dir("generated/game-res/drawable"))
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("copyGameAssets", "copyGameIcon")
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+}

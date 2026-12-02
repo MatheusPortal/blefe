@@ -1,11 +1,14 @@
 {
   "name": "blefe-de-mesa",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "private": true,
   "type": "module",
+  "main": "desktop/main.cjs",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check ranking.js && node --check ranking-client.js && node --check avatars.js && node --check ai-policy.js && node --check game.js && node --check online.js && node --check version-check.js"
+    "desktop": "electron .",
+    "build:windows": "node desktop/build-windows.cjs",
+    "check": "node --check server.js && node --check ranking.js && node --check ranking-client.js && node --check avatars.js && node --check ai-policy.js && node --check game.js && node --check online.js && node --check version-check.js && node --check desktop/main.cjs && node --check desktop/build-windows.cjs"
   },
   "engines": {
     "node": ">=20"
@@ -14,5 +17,9 @@
     "dotenv": "^16.4.7",
     "pg": "^8.13.3",
     "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "rcedit": "^5.0.2"
   }
 }
