@@ -93,6 +93,7 @@ const DESKTOP_CARD_HEIGHT = 160;
   let canvasWidth = 1100;
   let canvasHeight = 720;
   let canvasPixelRatio = 1;
+  let tableSurfaceCache = null;
   const isMobileCanvas = () => canvasWidth === MOBILE_CANVAS_WIDTH;
   const currentCardBack = () => CARD_BACKS[(roomState && onlineRole === "room" ? roomState.cardBack : state?.cardBack) || 0] || CARD_BACKS[0];
   const cardWidth = () => (isMobileCanvas() ? MOBILE_CARD_WIDTH : DESKTOP_CARD_WIDTH);
@@ -2468,6 +2469,20 @@ const DESKTOP_CARD_HEIGHT = 160;
 
   function drawTableSurface(ctx) {
     const themeIndex = roomState && onlineRole === "room" ? roomState.tableTheme : state.tableTheme;
+    if (!tableSurfaceCache || tableSurfaceCache.themeIndex !== themeIndex
+      || tableSurfaceCache.width !== canvas.width || tableSurfaceCache.height !== canvas.height) {
+      const surface = document.createElement("canvas");
+      surface.width = canvas.width;
+      surface.height = canvas.height;
+      const surfaceContext = surface.getContext("2d");
+      surfaceContext.setTransform(canvasPixelRatio, 0, 0, canvasPixelRatio, 0, 0);
+      paintTableSurface(surfaceContext, themeIndex);
+      tableSurfaceCache = { surface, themeIndex, width: canvas.width, height: canvas.height };
+    }
+    ctx.drawImage(tableSurfaceCache.surface, 0, 0, canvasWidth, canvasHeight);
+  }
+
+  function paintTableSurface(ctx, themeIndex) {
     const theme = TABLE_THEMES[themeIndex] || TABLE_THEMES[0];
     const width = canvasWidth;
     const height = canvasHeight;
@@ -3429,7 +3444,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     const mobile = window.innerWidth <= 650;
     const width = mobile ? MOBILE_CANVAS_WIDTH : 1100;
     const height = mobile ? MOBILE_CANVAS_HEIGHT : 720;
-    const pixelRatio = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const pixelRatio = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.25);
     if (canvasWidth === width && canvasHeight === height && canvasPixelRatio === pixelRatio) return;
     canvasWidth = width;
     canvasHeight = height;

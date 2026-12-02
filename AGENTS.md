@@ -45,11 +45,12 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
   `.utility-icon` (ícone 38px sem fundo), `.segmented` (escolha curta, ex.: nº de jogadores), `.switch-row` (liga/desliga),
   `.room-list-item` (linha de sala), `.ranking-list` (linhas com posição, avatar, nome, vitórias).
 - **Lista de salas**: o texto de cada sala mostra tipo + vagas, ex.: `Casual · 1/4`, `Competitiva · 0/2`.
-- **Lobby de espera**: cartão central simples; avatar com anel; spinner lento (~2,6s por volta), nunca desligado por
-  `prefers-reduced-motion`.
+- **Lobby de espera**: cartão central simples; avatar com anel; spinner lento (4s por volta, 8s com
+  `prefers-reduced-motion`).
 - **Mesa (canvas)**: mesa e cartas com tamanho da v1.5 (mão 116×160, oponente 94×132, hover ampliado 200×270). Cartas do centro
   compactas (86×122 desktop, 108×154 mobile). Setas de turno no estilo UNO: arcos grossos coloridos com ponta, o turno
-  ativo em destaque (lime para jogar, azul para adivinhar). Não aumentar mesa/cartas sem pedido explícito.
+  ativo em destaque (lime para jogar, azul para adivinhar). No mobile, a mesa ocupa a largura disponível limitada pela altura
+  da tela; o fundo é reutilizado entre quadros e a resolução no desktop é limitada a 1,25×. Não aumentar cartas sem pedido explícito.
 - **HUD dos jogadores**: posições por assento em `.has-four-players`; não sobrepor cronômetro nem indicador de abertura.
 - **Acessibilidade**: `aria-label` em botões só de ícone, `role="status"` nas mensagens, foco visível (`outline` lime).
 
@@ -72,6 +73,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.10.1: mesa mobile ampliada, espera e contagem regressiva minimalistas, spinner lento e desenho do canvas otimizado.
 - 1.5.0: referência de tamanho de mesa, cartas e hover.
 - 1.7.0: salas 2–4, privadas por código, temas e versos novos, spinner corrigido.
 - 1.10.0: monte EXTRAS oculto na fase de palpite; animação de troca (Troca e Coringa); na Troca com 3+ jogadores o dono escolhe o alvo em 15 s (fase `swap-target`, timeout aleatório); chat da sala mais largo (340px).

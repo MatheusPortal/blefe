@@ -18,6 +18,55 @@ const arrowCode = source.slice(source.indexOf("  function drawTurnArrows("), sou
 const roomHandCode = source.slice(source.indexOf("  function drawRoomHand("), source.indexOf("  function drawSpectatorHand("));
 const opponentHitCode = source.slice(source.indexOf("  function getRevealedOpponentLayouts("), source.indexOf("  function getOpponentCardLayouts("));
 
+test("fundo da mesa é reutilizado e atualizado ao mudar tema ou resolução", () => {
+  const code = source.slice(source.indexOf("  function drawTableSurface("), source.indexOf("  function paintTableSurface("));
+  const painted = [];
+  const images = [];
+  const canvas = { width: 1100, height: 720 };
+  const state = { tableTheme: 0 };
+  const roomState = { tableTheme: 1 };
+  const scope = {
+    canvas, state, roomState, onlineRole: null, canvasWidth: 1100, canvasHeight: 720, canvasPixelRatio: 1,
+    document: { createElement: () => ({ getContext: () => ({ setTransform() {} }) }) },
+    paintTableSurface: (_ctx, theme) => painted.push(theme)
+  };
+  const draw = vm.runInNewContext(`let tableSurfaceCache = null;\n${code}\ndrawTableSurface`, scope);
+  const ctx = { drawImage: (...args) => images.push(args) };
+  draw(ctx);
+  draw(ctx);
+  assert.deepEqual(painted, [0]);
+  assert.equal(images[0][0], images[1][0]);
+  scope.onlineRole = "room";
+  draw(ctx);
+  assert.deepEqual(painted, [0, 1]);
+  canvas.width = 1375;
+  canvas.height = 900;
+  scope.canvasPixelRatio = 1.25;
+  draw(ctx);
+  assert.deepEqual(painted, [0, 1, 1]);
+  assert.notEqual(images[2][0], images[3][0]);
+});
+
+test("resolução do canvas limita o custo em telas de alta densidade", () => {
+  const code = source.slice(source.indexOf("  function resizeCanvasForViewport("), source.indexOf('  soundToggle.addEventListener("click"'));
+  const canvas = {};
+  const transforms = [];
+  const scope = {
+    window: { innerWidth: 1200, devicePixelRatio: 2 },
+    MOBILE_CANVAS_WIDTH: 780, MOBILE_CANVAS_HEIGHT: 1520,
+    canvas, context: { setTransform: (...args) => transforms.push(args) },
+    state: null, roomState: null
+  };
+  const resize = vm.runInNewContext(`let canvasWidth = 1100, canvasHeight = 720, canvasPixelRatio = 1;\n${code}\nresizeCanvasForViewport`, scope);
+  resize();
+  assert.deepEqual([canvas.width, canvas.height], [1375, 900]);
+  assert.equal(transforms.at(-1)[0], 1.25);
+  scope.window.innerWidth = 390;
+  resize();
+  assert.deepEqual([canvas.width, canvas.height], [780, 1520]);
+  assert.equal(transforms.at(-1)[0], 1);
+});
+
 test("ícone de som alterna estado e nome acessível", () => {
   const code = source.slice(source.indexOf('  soundToggle.addEventListener("click"'), source.indexOf('  window.addEventListener("pointerdown"'));
   const attributes = {};
