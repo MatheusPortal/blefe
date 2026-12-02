@@ -17,6 +17,8 @@
   const password = document.querySelector("#account-password");
   const signout = document.querySelector("#signout-button") || { hidden: true, addEventListener() {} };
   const avatarGrid = document.querySelector("#avatar-grid");
+  const avatarSearch = document.querySelector("#avatar-search");
+  const avatarSearchStatus = document.querySelector("#avatar-search-status");
   const saveAvatar = document.querySelector("#save-avatar");
   const closeAvatar = document.querySelector("#close-avatar");
   const closeAccount = document.querySelector("#close-account");
@@ -197,20 +199,36 @@
 
   function selectAvatar(id, focus = false) {
     selectedAvatar = id;
+    const focusable = !avatarOptions[id - 1]?.hidden ? id : avatarOptions.findIndex((button) => !button.hidden) + 1;
     avatarOptions.forEach((button, index) => {
       const selected = index + 1 === id;
       button.setAttribute("aria-checked", String(selected));
-      button.tabIndex = selected ? 0 : -1;
+      button.tabIndex = index + 1 === focusable ? 0 : -1;
     });
     if (focus) avatarOptions[id - 1].focus();
   }
 
   function openAvatar() {
     avatarStatus.textContent = "";
+    avatarSearch.value = "";
+    filterAvatars();
     selectAvatar(identity?.avatar || avatar);
     avatarDialog.showModal();
     avatarOptions[selectedAvatar - 1].focus();
   }
+
+  function filterAvatars() {
+    const normalize = (value) => value.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const query = normalize(avatarSearch.value.trim());
+    let visible = 0;
+    avatarOptions.forEach((button, index) => {
+      button.hidden = !normalize(window.BlefeAvatars.name(index + 1)).includes(query);
+      if (!button.hidden) visible += 1;
+    });
+    avatarSearchStatus.textContent = query ? `${visible} ${visible === 1 ? "avatar encontrado" : "avatares encontrados"}.` : "";
+    selectAvatar(selectedAvatar);
+  }
+  avatarSearch.addEventListener("input", filterAvatars);
 
   for (let id = 1; id <= window.BlefeAvatars.count; id += 1) {
     const button = document.createElement("button");
@@ -225,8 +243,10 @@
         : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
       if (!delta && event.key !== "Home" && event.key !== "End") return;
       event.preventDefault();
-      const next = event.key === "Home" ? 1 : event.key === "End" ? avatarOptions.length
-        : (selectedAvatar - 1 + delta + avatarOptions.length) % avatarOptions.length + 1;
+      const visibleIds = avatarOptions.map((option, index) => option.hidden ? null : index + 1).filter((value) => value !== null);
+      const currentIndex = visibleIds.indexOf(id);
+      const next = event.key === "Home" ? visibleIds[0] : event.key === "End" ? visibleIds.at(-1)
+        : visibleIds[(currentIndex + delta + visibleIds.length) % visibleIds.length];
       selectAvatar(next, true);
     });
     avatarOptions.push(button);

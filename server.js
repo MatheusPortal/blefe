@@ -1261,7 +1261,11 @@ async function handleMessage(peer, message) {
   }
 
   if (message.type === "room-action") {
+    if (message.requestId !== undefined && (!Number.isSafeInteger(message.requestId) || message.requestId < 1)) {
+      throw new Error("Identificador de jogada inválido.");
+    }
     handleRoomAction(peer, message.payload);
+    if (message.requestId !== undefined) send(peer.socket, { type: "action-accepted", id: message.requestId });
     return;
   }
 
@@ -1477,11 +1481,15 @@ webSocketServer.on("connection", (socket) => {
     }
     peer.messageQueue = (peer.messageQueue || Promise.resolve()).then(async () => {
       if (!peers.has(peer.id)) return;
+      let message;
       try {
-        await handleMessage(peer, JSON.parse(raw.toString()));
+        message = JSON.parse(raw.toString());
+        await handleMessage(peer, message);
       } catch (error) {
         logEvent("message-error", { peerId: peer.id, message: error.message });
-        sendError(peer, error.message || "Não foi possível processar a mensagem.");
+        const requestId = message?.type === "room-action" && Number.isSafeInteger(message.requestId)
+          ? message.requestId : undefined;
+        send(peer.socket, { type: "error", message: error.message || "Não foi possível processar a mensagem.", requestId });
       }
     });
   });

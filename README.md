@@ -19,9 +19,9 @@ npm start
 
 Abra `http://localhost:10000` nos navegadores ou dispositivos. Na entrada, escolha um avatar e continue com nickname de visitante ou entre na sua conta. Em **Online**, clique em uma sala disponível para entrar ou em uma sala em jogo para assistir. Salas cheias aguardando o início aparecem como **Iniciando**. Espectadores veem as mãos de todos abertas e os eventos posteriores à entrada, sem jogar nem enviar mensagens no chat; eles podem compartilhar as informações fora do jogo. O servidor mantém três mesas competitivas para duas contas e uma mesa casual de teste para quatro pessoas, sem ranking. A partida começa automaticamente cinco segundos após a sala ficar cheia; se alguém sair, a contagem é cancelada. A lista informa a quantidade de conexões ativas.
 
-Os 50 avatares ilustrados combinam dez personagens com cinco estilos. A escolha de visitantes vale enquanto a página estiver aberta; a escolha de contas é salva no perfil e aparece para os demais jogadores na espera e na partida.
+Os 300 avatares ilustrados combinam dez personagens com 30 estilos e podem ser filtrados por nome. A escolha de visitantes vale enquanto a página estiver aberta; a escolha de contas é salva no perfil e aparece para os demais jogadores na espera e na partida. Os 50 avatares anteriores mantêm seus identificadores.
 
-As salas são hospedadas no mesmo servidor: o ping mostrado é o tempo de ida e volta entre o navegador e esse servidor, não entre jogadores. Configure `BLEFE_SERVER_REGION=us-ohio` para identificar a região Ohio, EUA, como no serviço Render incluído. Sem uma região reconhecida, a lista informa que ela está indisponível. O servidor local não representa a latência da implantação.
+As salas são hospedadas no mesmo servidor: o ping mostrado é o tempo de ida e volta entre o navegador e esse servidor, não entre jogadores. As jogadas mostram imediatamente o envio e aguardam a confirmação do servidor; uma rejeição ou perda de conexão é informada. Configure `BLEFE_SERVER_REGION=us-ohio` para identificar a região Ohio, EUA, como no serviço Render incluído. Sem uma região reconhecida, a lista informa que ela está indisponível. O servidor local não representa a latência da implantação; a distância e a qualidade da rede também afetam o ping.
 
 ### Rank global
 
@@ -40,6 +40,7 @@ Para testar os cards do chat e uma partida online completa, execute `node --test
 - O baralho tem 42 cartas: 5 de cada um dos 8 animais e 1 de cada carta especial. Cada jogador recebe 7, e as 28 restantes ficam disponíveis na mesa.
 - No modo online, um jogador joga por turno e todos os demais adivinham simultaneamente.
 - Suas cartas ficam abertas em leque na parte inferior. Passe o mouse para ampliá-las e ler as histórias e efeitos das regras; clique para jogar. Ao adivinhar, a mão se recolhe para o lado. As cartas dos adversários ficam viradas para baixo para os jogadores e abertas para os espectadores.
+- O botão **Tutorial visual** na barra superior destaca áreas da mesa e explica as jogadas, os atributos, a sorte, a Troca e as etapas do Coringa. Ele funciona offline e online, pode ser fechado e reaberto e não pausa os cronômetros.
 - Na mesa de quatro pessoas, as cartas laterais ficam orientadas para seus jogadores, e cada avatar mantém os indicadores de vida, escudo e sorte.
 - A carta jogada fica virada para baixo no centro até o palpite e é revelada no mesmo lugar, sobre a pilha crescente de cartas já reveladas.
 - Ao redor da carta central, a seta circular verde marca quem joga; as azuis marcam quem deve adivinhar. Na mesa de quatro, os assentos seguem a ordem dos turnos no sentido horário.

@@ -60,7 +60,7 @@ test("sala mantém cartas ocultas, cronômetros e vitória ao esvaziar a mão", 
   host.send("create-room", { nickname: "Host", avatar: 12, roomName: "Teste" });
   const created = await host.next((message) => message.type === "room-created");
   assert.equal(created.room.players[0].avatar, 12);
-  guest.send("join-room", { nickname: "Visitante", avatar: 51, roomId: created.room.id });
+  guest.send("join-room", { nickname: "Visitante", avatar: 301, roomId: created.room.id });
   assert.match((await guest.next((message) => message.type === "error")).message, /Avatar inválido/);
   guest.send("join-room", { nickname: "Visitante", avatar: 25, roomId: created.room.id });
   await guest.next((message) => message.type === "room-joined");
@@ -86,7 +86,11 @@ test("sala mantém cartas ocultas, cronômetros e vitória ao esvaziar a mão", 
   assert.equal(guestOpening.state.tableTheme, opening.state.tableTheme);
   assert.equal(opening.state.players.find((player) => player.id !== opening.state.you).hand, undefined);
   assert.deepEqual(opening.state.players.map((player) => player.avatar), [12, 25]);
-  for (const client of [host, guest]) client.send("room-action", { payload: { action: "setup-guess", guess: "leao" } });
+  host.send("room-action", { requestId: 7, payload: { action: "setup-guess", guess: "leao" } });
+  assert.equal((await host.next((message) => message.type === "action-accepted")).id, 7);
+  host.send("room-action", { requestId: 8, payload: { action: "play", cardIndex: 0 } });
+  assert.equal((await host.next((message) => message.type === "error")).requestId, 8);
+  guest.send("room-action", { payload: { action: "setup-guess", guess: "leao" } });
 
   const clients = new Map([[opening.state.you, host], [guestOpening.state.you, guest]]);
   for (let round = 1; round <= 13; round += 1) {

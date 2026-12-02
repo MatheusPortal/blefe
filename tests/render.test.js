@@ -48,7 +48,7 @@ test("fundo da mesa é reutilizado e atualizado ao mudar tema ou resolução", (
 });
 
 test("resolução do canvas limita o custo em telas de alta densidade", () => {
-  const code = source.slice(source.indexOf("  function resizeCanvasForViewport("), source.indexOf('  soundToggle.addEventListener("click"'));
+  const code = source.slice(source.indexOf("  function resizeCanvasForViewport("), source.indexOf("  const tutorialSteps = ["));
   const canvas = {};
   const transforms = [];
   const scope = {
@@ -65,6 +65,63 @@ test("resolução do canvas limita o custo em telas de alta densidade", () => {
   resize();
   assert.deepEqual([canvas.width, canvas.height], [780, 1520]);
   assert.equal(transforms.at(-1)[0], 1);
+});
+
+test("mãos grandes mantêm cada carta selecionável nos dois sentidos", () => {
+  const sizing = source.slice(source.indexOf("  function handSize("), source.indexOf("  function drawRoomHand("));
+  const roomLayout = source.slice(source.indexOf("  function getRoomCardLayouts("), source.indexOf("  function handSize("));
+  const offlineLayout = source.slice(source.indexOf("  function getPlayerCardLayouts("), source.indexOf("  function drawPlayerHand("));
+  const hitCode = source.slice(source.indexOf("  function getCardAtPointer("), source.indexOf("  function getOpponentCardAtPointer("));
+  for (const mobile of [false, true]) {
+    for (const room of [false, true]) {
+      for (const count of [24, 42]) {
+        const state = { phase: "player-play", players: { player: { hand: Array(count).fill("leao") } } };
+        const scope = {
+          state, roomState: room ? {} : null, onlineRole: room ? "room" : null,
+          canvasWidth: mobile ? 780 : 1100, canvasHeight: mobile ? 1520 : 720,
+          canvas: { getBoundingClientRect: () => ({ left: 0, top: 0, width: mobile ? 780 : 1100, height: mobile ? 1520 : 720 }) },
+          isMobileCanvas: () => mobile, cardWidth: () => 116, cardHeight: () => 160,
+          getRoomPlayer: () => ({ hand: state.players.player.hand }),
+          hoverCard: -1, hoverProgress: 1,
+          handCardGeometry: (layout) => ({ ...layout, width: 200, height: 270 })
+        };
+        const api = vm.runInNewContext(`${sizing}\n${roomLayout}\n${offlineLayout}\n${hitCode}\n({getRoomCardLayouts, getPlayerCardLayouts, getCardAtPointer})`, scope);
+        const layouts = room ? api.getRoomCardLayouts(state.players.player.hand) : api.getPlayerCardLayouts();
+        assert.ok(layouts[0].width < 116);
+        assert.ok(layouts.at(-1).x - layouts[0].x >= (mobile ? 600 : 720));
+        for (const layout of [...layouts, ...layouts.slice().reverse()]) {
+          assert.equal(api.getCardAtPointer({ clientX: layout.x, clientY: layout.y }), layout.index);
+          scope.hoverCard = layout.index;
+        }
+      }
+    }
+  }
+});
+
+test("tutorial acompanha as etapas do Coringa sem interromper a partida", () => {
+  const code = source.slice(source.indexOf("  const tutorialSteps = ["), source.indexOf('  tutorialButton.addEventListener("click"'));
+  const elements = () => ({ textContent: "", disabled: false, style: {} });
+  const scope = {
+    tutorial: { hidden: false }, tutorialFocus: elements(), tutorialStep: elements(),
+    tutorialTitle: elements(), tutorialText: elements(), tutorialPrevious: elements(), tutorialNext: elements(),
+    state: null, onlineRole: "room",
+    roomState: { you: "a", phase: "joker-reveal", jokerSelection: { ownerId: "a", targetId: "b", stage: "reveal" } },
+    isMobileCanvas: () => false, getRoomOpponents: () => [{ id: "b" }]
+  };
+  const update = vm.runInNewContext(`let tutorialIndex = 0, tutorialPhase = "";\n${code}\nupdateTutorial`, scope);
+  update();
+  assert.equal(scope.tutorialTitle.textContent, "Coringa · revele");
+  scope.roomState.jokerSelection.stage = "select";
+  update();
+  assert.equal(scope.tutorialTitle.textContent, "Coringa · escolha");
+  scope.roomState.jokerSelection.stage = "swap";
+  update();
+  assert.equal(scope.tutorialTitle.textContent, "Coringa · troque");
+  scope.onlineRole = null;
+  scope.roomState = null;
+  scope.state = { phase: "player-joker-select", pendingJokerReveal: { stage: "reveal" } };
+  update();
+  assert.equal(scope.tutorialTitle.textContent, "Coringa · revele");
 });
 
 test("ícone de som alterna estado e nome acessível", () => {

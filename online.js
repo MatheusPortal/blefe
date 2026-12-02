@@ -25,6 +25,7 @@
   const waitingPeerName = document.querySelector("#waiting-peer-name");
   const waitingPeerStatus = document.querySelector("#waiting-peer-status");
   const waitingStatus = document.querySelector("#waiting-status");
+  const actionPending = document.querySelector("#action-pending");
   const chatWidget = document.querySelector("#game-chat-widget");
   const chatPanel = document.querySelector("#game-chat-panel");
   const chatToggleButton = document.querySelector("#chat-toggle-button");
@@ -52,6 +53,8 @@
   let connectionChatActive = false;
   let lastRoomResultId = "";
   let lastRoomResultElement = null;
+  let actionSequence = 0;
+  let pendingActionId = null;
   const chatCards = {
     leao: ["🦁", "Leão"], coelho: ["🐇", "Coelho"], vaca: ["🐄", "Vaca"],
     peixe: ["🐟", "Peixe"], tigre: ["🐅", "Tigre"], macaco: ["🐒", "Macaco"],
@@ -454,6 +457,11 @@
     });
     socket.addEventListener("message", (event) => handleServerMessage(JSON.parse(event.data)));
     socket.addEventListener("close", () => {
+      if (pendingActionId !== null) {
+        pendingActionId = null;
+        actionPending.textContent = "Conexão perdida; jogada não confirmada.";
+        actionPending.hidden = false;
+      }
       pendingMessages.length = 0;
       if (pingTimer !== null) window.clearTimeout(pingTimer);
       pingValue = null;
@@ -489,6 +497,10 @@
       pingTimer = null;
       pingValue = Math.max(0, Date.now() - pingStartedAt);
       updatePingLabels();
+    }
+    else if (message.type === "action-accepted" && message.id === pendingActionId) {
+      pendingActionId = null;
+      actionPending.hidden = true;
     }
     else if (message.type === "room-created" || message.type === "room-joined") {
       publicId = message.publicId || publicId;
@@ -528,6 +540,11 @@
       if (createRoomDialog.open) createRoomStatus.textContent = message.message;
       if (activeRoom && !waitingRoom.hidden) waitingStatus.textContent = message.message;
     } else if (message.type === "error") {
+      if (pendingActionId !== null && message.requestId === pendingActionId) {
+        pendingActionId = null;
+        actionPending.textContent = `Jogada não confirmada: ${message.message}`;
+        actionPending.hidden = false;
+      }
       if (startingOfflineRanked) {
         startingOfflineRanked = false;
         closeOfflineButton.disabled = false;
@@ -557,12 +574,21 @@
     onlineScreen.hidden = true;
     logConnection(watching ? "Você está assistindo à partida." : "Partida online iniciada.");
     window.BlefeGame.startOnlineRoom({
-      sendAction: (payload) => send("room-action", { payload }),
+      sendAction: (payload) => {
+        const id = ++actionSequence;
+        if (!send("room-action", { payload, requestId: id })) return false;
+        pendingActionId = id;
+        actionPending.textContent = "Enviando jogada...";
+        actionPending.hidden = false;
+        return true;
+      },
       sendChat: (text) => send("chat-room", { text })
     });
   }
 
   function leaveRoom() {
+    pendingActionId = null;
+    actionPending.hidden = true;
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "leave-room" }));
     activeRoom = null;
     watching = false;

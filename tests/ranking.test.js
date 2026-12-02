@@ -98,11 +98,12 @@ test("ranking aceita contas confirmadas, reserva Lore e registra vitórias uma s
   await assert.rejects(() => ranking.getSessionPlayer("invalid"), /inválida/);
   assert.equal((await ranking.login("Cara", "password")).player.avatar, 50);
   await assert.rejects(() => ranking.signup("Cara", "other@example.test", "password", 1), /outra conta/);
-  await assert.rejects(() => ranking.profile("one", "Ana", 51), /avatar válido/);
+  await assert.rejects(() => ranking.profile("one", "Ana", 301), /avatar válido/);
+  assert.equal((await ranking.profile("one", "Ana", 300)).avatar, 300);
   await ranking.recordWin("match-a", "one");
   await ranking.recordWin("match-a", "one");
   await ranking.recordWin("match-b", null);
   await ranking.recordWin("match-c", null);
-  assert.deepEqual(await ranking.leaderboard(), [{ nickname: "Lore", avatar: 1, wins: 2 }, { nickname: "Ana", avatar: 42, wins: 1 }]);
+  assert.deepEqual(await ranking.leaderboard(), [{ nickname: "Lore", avatar: 1, wins: 2 }, { nickname: "Ana", avatar: 300, wins: 1 }]);
   assert.equal((await ranking.getPlayer("one")).nickname, "Ana");
 });

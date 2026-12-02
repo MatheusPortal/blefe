@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d35">
-  <meta name="application-version" content="1.10.1">
+  <meta name="application-version" content="1.11.0">
   <title>Blefe de Mesa — Cartas & Estratégia</title>
-  <link rel="stylesheet" href="style.css?v=1.10.1">
+  <link rel="stylesheet" href="style.css?v=1.11.0">
 </head>
 <body>
   <main class="app">
@@ -25,6 +25,9 @@
       <div class="topbar-actions">
         <button class="utility-icon" id="restart-button" type="button" aria-label="Nova partida" title="Nova partida" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 4v5h-5"/></svg>
+        </button>
+        <button class="utility-icon" id="tutorial-button" type="button" aria-label="Tutorial visual" title="Tutorial visual" aria-pressed="false" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
         </button>
         <button class="utility-icon" id="sound-toggle" type="button" aria-pressed="true" aria-label="Desligar som" title="Desligar som">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path class="sound-waves" d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/><path class="sound-muted" d="m17 10 4 4m0-4-4 4"/></svg>
@@ -170,6 +173,7 @@
               <strong id="round-countdown-value">4</strong>
               <span>s</span>
             </div>
+            <div class="action-pending" id="action-pending" role="status" aria-live="polite" hidden></div>
           </div>
           <button class="hint-button" id="use-luck-button" type="button" aria-label="Usar sorte" title="Usar sorte" hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c.8 5 2.2 7.2 7 9-4.8 1.8-6.2 4-7 9-.8-5-2.2-7.2-7-9 4.8-1.8 6.2-4 7-9Z"/></svg>
@@ -179,6 +183,19 @@
             <div class="table-feedback">
               <p id="table-result" role="status" aria-live="polite" aria-atomic="true"></p>
               <button class="primary-button" id="play-again-button" type="button" hidden>Jogar novamente</button>
+            </div>
+          </div>
+          <div class="tutorial" id="tutorial" hidden>
+              <div class="tutorial-focus" id="tutorial-focus"></div>
+              <div class="tutorial-panel">
+                <p class="eyebrow">TUTORIAL VISUAL · <span id="tutorial-step"></span></p>
+                <strong id="tutorial-title"></strong>
+                <p id="tutorial-text"></p>
+                <div class="tutorial-actions">
+                  <button class="text-button" id="tutorial-previous" type="button">Anterior</button>
+                  <button class="text-button" id="tutorial-next" type="button">Próximo</button>
+                  <button class="text-button" id="tutorial-close" type="button">Fechar</button>
+              </div>
             </div>
           </div>
         </div>
@@ -389,7 +406,10 @@
       <div><p class="eyebrow">SEU PERFIL</p><h2 id="avatar-title">Escolha seu avatar</h2></div>
       <button class="icon-button" id="close-avatar" type="button" aria-label="Fechar">×</button>
     </div>
-    <p class="online-description">50 personagens para encontrar o seu.</p>
+    <p class="online-description">300 personagens para encontrar o seu.</p>
+    <label class="sr-only" for="avatar-search">Buscar avatar por nome</label>
+    <input class="avatar-search" id="avatar-search" type="search" placeholder="Buscar animal ou estilo" autocomplete="off">
+    <p class="online-description" id="avatar-search-status" role="status" aria-live="polite"></p>
     <div class="avatar-grid" id="avatar-grid" role="radiogroup" aria-label="Avatares disponíveis"></div>
     <p class="online-status" id="avatar-status" role="status" aria-live="polite"></p>
     <button class="primary-button" id="save-avatar" type="button">Usar avatar</button>
@@ -459,11 +479,11 @@
     <p class="online-status" id="account-status" role="status" aria-live="polite"></p>
   </dialog>
 
-  <script src="avatars.js?v=1.10.1"></script>
-  <script src="ranking-client.js?v=1.10.1"></script>
-  <script src="online.js?v=1.10.1"></script>
-  <script src="ai-policy.js?v=1.10.1"></script>
-  <script src="game.js?v=1.10.1"></script>
-  <script src="version-check.js?v=1.10.1"></script>
+  <script src="avatars.js?v=1.11.0"></script>
+  <script src="ranking-client.js?v=1.11.0"></script>
+  <script src="online.js?v=1.11.0"></script>
+  <script src="ai-policy.js?v=1.11.0"></script>
+  <script src="game.js?v=1.11.0"></script>
+  <script src="version-check.js?v=1.11.0"></script>
 </body>
 </html>

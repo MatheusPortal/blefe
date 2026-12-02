@@ -73,6 +73,14 @@ const DESKTOP_CARD_HEIGHT = 160;
   const gameShell = document.querySelector("#game-shell");
   const leaveGameButton = document.querySelector("#leave-game-button");
   const restartButton = document.querySelector("#restart-button");
+  const tutorialButton = document.querySelector("#tutorial-button");
+  const tutorial = document.querySelector("#tutorial");
+  const tutorialFocus = document.querySelector("#tutorial-focus");
+  const tutorialStep = document.querySelector("#tutorial-step");
+  const tutorialTitle = document.querySelector("#tutorial-title");
+  const tutorialText = document.querySelector("#tutorial-text");
+  const tutorialPrevious = document.querySelector("#tutorial-previous");
+  const tutorialNext = document.querySelector("#tutorial-next");
   const MOBILE_CANVAS_WIDTH = 780;
   const MOBILE_CANVAS_HEIGHT = 1520;
   const TABLE_THEMES = [
@@ -94,6 +102,8 @@ const DESKTOP_CARD_HEIGHT = 160;
   let canvasHeight = 720;
   let canvasPixelRatio = 1;
   let tableSurfaceCache = null;
+  let tutorialIndex = 0;
+  let tutorialPhase = "";
   const isMobileCanvas = () => canvasWidth === MOBILE_CANVAS_WIDTH;
   const currentCardBack = () => CARD_BACKS[(roomState && onlineRole === "room" ? roomState.cardBack : state?.cardBack) || 0] || CARD_BACKS[0];
   const cardWidth = () => (isMobileCanvas() ? MOBILE_CARD_WIDTH : DESKTOP_CARD_WIDTH);
@@ -213,6 +223,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     gameShell.hidden = false;
     leaveGameButton.hidden = false;
     restartButton.hidden = Boolean(onlineRole);
+    tutorialButton.hidden = false;
     document.body.classList.toggle("online-mode", Boolean(onlineRole));
   }
 
@@ -233,6 +244,11 @@ const DESKTOP_CARD_HEIGHT = 160;
     mainMenu.hidden = false;
     gameShell.hidden = true;
     leaveGameButton.hidden = true;
+    restartButton.hidden = true;
+    tutorialButton.hidden = true;
+    tutorial.hidden = true;
+    tutorialButton.setAttribute("aria-pressed", "false");
+    tutorialPhase = "";
     document.body.classList.remove("online-mode");
   }
 
@@ -1493,6 +1509,7 @@ const DESKTOP_CARD_HEIGHT = 160;
   function render() {
     if (onlineRole === "room") {
       renderRoom();
+      updateTutorial();
       return;
     }
     if (!state) return;
@@ -1520,6 +1537,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     gameShell.classList.toggle("is-choosing", !actionArea.hidden);
     renderActions();
     renderAccessibleCards();
+    updateTutorial();
     canvas.setAttribute("aria-label", getCanvasDescription());
     if (isOnlineHost() && onlineSession && state.phase !== "dealing") {
       onlineSession.send({ kind: "game-state", snapshot: createOnlineSnapshot() });
@@ -2023,8 +2041,13 @@ const DESKTOP_CARD_HEIGHT = 160;
     if (!player) return;
     const name = player.nickname || player.name;
     const avatar = element.querySelector(".hud-avatar");
-    if (globalThis.BlefeAvatars?.isValid(player.avatar)) globalThis.BlefeAvatars.render(avatar, player.avatar);
-    else avatar.textContent = Array.from(name.trim())[0]?.toLocaleUpperCase("pt-BR") || "?";
+    const avatarKey = globalThis.BlefeAvatars?.isValid(player.avatar)
+      ? `avatar:${player.avatar}` : `initial:${name}`;
+    if (avatar.dataset?.renderKey !== avatarKey) {
+      if (avatarKey.startsWith("avatar:")) globalThis.BlefeAvatars.render(avatar, player.avatar);
+      else avatar.textContent = Array.from(name.trim())[0]?.toLocaleUpperCase("pt-BR") || "?";
+      if (avatar.dataset) avatar.dataset.renderKey = avatarKey;
+    }
     const nameLabel = element.querySelector(".hud-name");
     if (nameLabel) nameLabel.textContent = name;
     element.classList.toggle("is-active", active);
@@ -2401,15 +2424,22 @@ const DESKTOP_CARD_HEIGHT = 160;
   function getRoomCardLayouts(hand) {
       const mobile = isMobileCanvas();
       const count = hand.length;
-      const spacing = count > 1 ? Math.min(mobile ? 72 : 70, (mobile ? 500 : 540) / (count - 1)) : 0;
+      const size = handSize(count);
+      const spacing = count > 1 ? Math.min(76, (mobile ? 600 : 720) / (count - 1)) : 0;
       const startX = canvasWidth / 2 - ((count - 1) * spacing) / 2;
       return hand.map((type, index) => ({
         index,
         type,
+        ...size,
         x: startX + index * spacing,
-        y: mobile ? 1180 + Math.abs(index - (count - 1) / 2) * 2 : 596 + Math.abs(index - (count - 1) / 2) * 2,
+        y: (mobile ? 1180 : 596) + Math.abs(count > 1 ? (index / (count - 1)) * 2 - 1 : 0) * 18,
         angle: count > 1 ? ((index / (count - 1)) * 2 - 1) * .34 : 0
       }));
+  }
+
+  function handSize(count) {
+    const scale = count > 18 ? .78 : count > 9 ? .88 : 1;
+    return { width: cardWidth() * scale, height: cardHeight() * scale };
   }
 
   function drawRoomHand(ctx, hand) {
@@ -2817,8 +2847,9 @@ const DESKTOP_CARD_HEIGHT = 160;
     }
 
     const centerX = mobile ? canvasWidth / 2 : 550;
+    const size = handSize(visibleCount);
     const spacing = visibleCount > 1
-      ? Math.min(mobile ? 76 : 76, (mobile ? 440 : 500) / (visibleCount - 1))
+      ? Math.min(76, (mobile ? 600 : 720) / (visibleCount - 1))
       : 0;
     const startX = centerX - ((visibleCount - 1) * spacing) / 2;
 
@@ -2826,6 +2857,7 @@ const DESKTOP_CARD_HEIGHT = 160;
       const normalized = visibleCount > 1 ? (index / (visibleCount - 1)) * 2 - 1 : 0;
       layouts.push({
         index,
+        ...size,
         x: startX + index * spacing,
         y: mobile ? 1180 + Math.abs(normalized) * 18 : 596 + Math.abs(normalized) * 17,
         angle: normalized * 0.38,
@@ -2860,8 +2892,10 @@ const DESKTOP_CARD_HEIGHT = 160;
   }
 
   function handCardGeometry(layout, progress) {
-    const width = cardWidth() + ((isMobileCanvas() ? 290 : 200) - cardWidth()) * progress;
-    const height = cardHeight() + ((isMobileCanvas() ? 420 : 270) - cardHeight()) * progress;
+    const baseWidth = layout.width || cardWidth();
+    const baseHeight = layout.height || cardHeight();
+    const width = baseWidth + ((isMobileCanvas() ? 290 : 200) - baseWidth) * progress;
+    const height = baseHeight + ((isMobileCanvas() ? 420 : 270) - baseHeight) * progress;
     return {
       x: Math.max(width / 2 + 4, Math.min(canvasWidth - width / 2 - 4, layout.x)),
       y: layout.y - (isMobileCanvas() ? 125 : 15) * progress,
@@ -3219,23 +3253,28 @@ const DESKTOP_CARD_HEIGHT = 160;
       ? getRoomCardLayouts(getRoomPlayer()?.hand || [])
       : getPlayerCardLayouts();
 
-    if (hoverCard >= 0 && layouts[hoverCard] && y < layouts[hoverCard].y + cardHeight() * 0.3) {
+    let closest = -1;
+    let closestDistance = Infinity;
+    for (const layout of layouts) {
+      const dx = x - layout.x;
+      const dy = y - layout.y;
+      const localX = dx * Math.cos(layout.angle) + dy * Math.sin(layout.angle);
+      const localY = -dx * Math.sin(layout.angle) + dy * Math.cos(layout.angle);
+      if (Math.abs(localX) <= (layout.width || cardWidth()) / 2
+        && Math.abs(localY) <= (layout.height || cardHeight()) / 2
+        && Math.abs(dx) < closestDistance) {
+        closest = layout.index;
+        closestDistance = Math.abs(dx);
+      }
+    }
+    if (closest >= 0) return closest;
+    if (hoverCard >= 0 && layouts[hoverCard]) {
       const geometry = handCardGeometry(layouts[hoverCard], hoverProgress);
       const dx = x - geometry.x;
       const dy = y - geometry.y;
       const localX = dx * Math.cos(geometry.angle) + dy * Math.sin(geometry.angle);
       const localY = -dx * Math.sin(geometry.angle) + dy * Math.cos(geometry.angle);
       if (Math.abs(localX) <= geometry.width / 2 && Math.abs(localY) <= geometry.height / 2) return hoverCard;
-    }
-    for (let index = layouts.length - 1; index >= 0; index -= 1) {
-      const layout = layouts[index];
-      const dx = x - layout.x;
-      const dy = y - layout.y;
-      const localX = dx * Math.cos(layout.angle) + dy * Math.sin(layout.angle);
-      const localY = -dx * Math.sin(layout.angle) + dy * Math.cos(layout.angle);
-      if (Math.abs(localX) <= cardWidth() / 2 && Math.abs(localY) <= cardHeight() / 2) {
-        return layout.index;
-      }
     }
     return -1;
   }
@@ -3454,6 +3493,73 @@ const DESKTOP_CARD_HEIGHT = 160;
     context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     if (state || roomState) render();
   }
+
+  const tutorialSteps = [
+    { title: "Jogue uma carta", text: "Na sua vez, escolha uma carta da sua mão. Ela vai para o centro virada para baixo.", focus: "hand" },
+    { title: "Faça seu palpite", text: "Escolha qual carta você acredita que foi jogada. Na abertura, o palpite decide quem começa.", focus: "guess" },
+    { title: "Vida, escudo e sorte", text: "Os anéis mostram seus atributos: vida em vermelho, escudo em azul e sorte em dourado.", focus: "hud" },
+    { title: "Use a sorte", text: "Durante seu palpite, use uma sorte para eliminar três opções incorretas.", focus: "luck" },
+    { title: "Carta Troca", text: "Se o palpite estiver errado, as mãos são trocadas. Com três ou mais jogadores, escolha o alvo quando solicitado.", focus: "center" },
+    { title: "Coringa · revele", text: "Se errarem seu Coringa, escolha até duas cartas da mão do adversário para revelar.", focus: "opponent" },
+    { title: "Coringa · escolha", text: "Escolha uma das cartas reveladas para receber.", focus: "revealed" },
+    { title: "Coringa · troque", text: "Escolha uma carta da sua mão para entregar em troca.", focus: "hand" }
+  ];
+
+  function updateTutorial() {
+    if (tutorial.hidden || (!state && !roomState)) return;
+    const selection = onlineRole === "room" && roomState?.jokerSelection?.ownerId === roomState.you
+      ? roomState.jokerSelection
+      : state?.phase === "player-joker-select" ? state.pendingJokerReveal : null;
+    const phase = selection ? `joker-${selection.stage}`
+      : onlineRole === "room" && roomState?.phase === "swap-target" && roomState.swapChoice?.ownerId === roomState.you
+        ? "swap-target" : "";
+    if (phase && phase !== tutorialPhase) {
+      tutorialIndex = { "joker-reveal": 5, "joker-select": 6, "joker-swap": 7, "swap-target": 4 }[phase] ?? tutorialIndex;
+    }
+    tutorialPhase = phase;
+    const step = tutorialSteps[tutorialIndex];
+    tutorialStep.textContent = `${tutorialIndex + 1}/${tutorialSteps.length}`;
+    tutorialTitle.textContent = step.title;
+    tutorialText.textContent = step.text;
+    tutorialPrevious.disabled = tutorialIndex === 0;
+    tutorialNext.disabled = tutorialIndex === tutorialSteps.length - 1;
+    const mobile = isMobileCanvas();
+    const areas = {
+      hand: mobile ? [8, 70, 84, 23] : [12, 68, 76, 26],
+      guess: mobile ? [10, 78, 80, 17] : [25, 72, 50, 23],
+      hud: mobile ? [3, 82, 20, 13] : [3, 80, 12, 16],
+      luck: mobile ? [1, 86, 16, 12] : [1, 83, 12, 14],
+      center: mobile ? [26, 34, 48, 20] : [34, 28, 32, 44],
+      opponent: mobile ? [10, 11, 80, 15] : [17, 1, 66, 22],
+      revealed: mobile ? [27, 15, 46, 14] : [34, 6, 32, 24]
+    };
+    if (step.focus === "opponent" && onlineRole === "room" && selection) {
+      const seat = getRoomOpponents().findIndex((player) => player.id === selection.targetId) + 1;
+      if (seat === 2) areas.opponent = mobile ? [75, 28, 24, 28] : [80, 25, 19, 50];
+      if (seat === 3) areas.opponent = mobile ? [1, 28, 24, 28] : [1, 25, 19, 50];
+    }
+    const [left, top, width, height] = areas[step.focus];
+    Object.assign(tutorialFocus.style, { left: `${left}%`, top: `${top}%`, width: `${width}%`, height: `${height}%` });
+  }
+
+  tutorialButton.addEventListener("click", () => {
+    tutorial.hidden = !tutorial.hidden;
+    tutorialButton.setAttribute("aria-pressed", String(!tutorial.hidden));
+    if (!tutorial.hidden) updateTutorial();
+  });
+  document.querySelector("#tutorial-close").addEventListener("click", () => {
+    tutorial.hidden = true;
+    tutorialButton.setAttribute("aria-pressed", "false");
+    tutorialButton.focus();
+  });
+  tutorialPrevious.addEventListener("click", () => {
+    tutorialIndex = Math.max(0, tutorialIndex - 1);
+    updateTutorial();
+  });
+  tutorialNext.addEventListener("click", () => {
+    tutorialIndex = Math.min(tutorialSteps.length - 1, tutorialIndex + 1);
+    updateTutorial();
+  });
 
   soundToggle.addEventListener("click", () => {
     soundEnabled = !soundEnabled;

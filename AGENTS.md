@@ -16,7 +16,7 @@ Erros e acertos aplicam efeitos de vida, escudo, sorte e cartas (definidos em `C
   - **Competitiva**: 3 salas de 2 jogadores, ranqueadas, nomes aleatórios (`COMPETITIVE_ROOM_NAMES`).
   - **Criada pelo jogador**: nome, 2/3/4 jogadores e opção privada. Privadas têm código de 5 caracteres e não aparecem na lista.
 - **Ranking global**: top 20 por vitórias, com avatar; a linha do usuário logado é destacada. Exige conta (Supabase).
-- **Contas e avatares**: 50 avatares (`avatars.js`), perfil em `ranking-client.js`.
+- **Contas e avatares**: 300 avatares (`avatars.js`), com busca e IDs originais preservados; perfil em `ranking-client.js`.
 - **Chat**, regras em diálogo, som, tema de mesa (6) e verso de carta (5) variados por partida.
 
 ### Arquivos
@@ -53,6 +53,8 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
   da tela; o fundo é reutilizado entre quadros e a resolução no desktop é limitada a 1,25×. Não aumentar cartas sem pedido explícito.
 - **HUD dos jogadores**: posições por assento em `.has-four-players`; não sobrepor cronômetro nem indicador de abertura.
 - **Acessibilidade**: `aria-label` em botões só de ícone, `role="status"` nas mensagens, foco visível (`outline` lime).
+- **Tutorial visual**: botão na partida, sem pausar cronômetros; destaca as áreas e acompanha as etapas locais do Coringa.
+- **Conexão**: ações online exibem envio imediato e confirmação do servidor; o ping depende da rede e da região de hospedagem.
 
 ## 3. Regras de trabalho
 
@@ -73,6 +75,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.11.0: tutorial visual em partida, 300 avatares pesquisáveis, seleção de mãos grandes e confirmação de jogadas online.
 - 1.10.1: mesa mobile ampliada, espera e contagem regressiva minimalistas, spinner lento e desenho do canvas otimizado.
 - 1.5.0: referência de tamanho de mesa, cartas e hover.
 - 1.7.0: salas 2–4, privadas por código, temas e versos novos, spinner corrigido.

@@ -4,6 +4,18 @@ import { readFile } from "node:fs/promises";
 import vm from "node:vm";
 import "../avatars.js";
 
+test("catálogo amplia os avatares sem alterar os IDs anteriores", () => {
+  const avatars = globalThis.BlefeAvatars;
+  assert.equal(avatars.count, 300);
+  assert.equal(avatars.name(1), "Gato aventureiro");
+  assert.equal(avatars.name(31), "Leão aventureiro");
+  assert.equal(avatars.name(50), "Coruja músico");
+  assert.equal(avatars.name(51), "Gato jardineiro");
+  assert.equal(avatars.name(300), "Coruja artesão");
+  assert.equal(new Set(Array.from({ length: 300 }, (_, index) => avatars.name(index + 1))).size, 300);
+  assert.equal(avatars.isValid(301), false);
+});
+
 class Element {
   constructor() {
     this.listeners = {};
@@ -51,9 +63,18 @@ test("entrada, seleção de avatar e conta preservam o perfil", async () => {
   };
   vm.runInNewContext(await readFile(new URL("../ranking-client.js", import.meta.url), "utf8"), { document, window, fetch });
   const grid = elements.get("#avatar-grid");
-  assert.equal(grid.children.length, 50);
-  assert.equal(new Set(grid.children.map((button) => button.innerHTML)).size, 50);
+  assert.equal(grid.children.length, 300);
+  assert.equal(new Set(grid.children.map((button) => button.innerHTML)).size, 300);
   elements.get("#entry-avatar-button").listeners.click();
+  elements.get("#avatar-search").value = "leao";
+  elements.get("#avatar-search").listeners.input();
+  assert.equal(grid.children.filter((button) => !button.hidden).length, 30);
+  assert.equal(grid.children[30].tabIndex, 0);
+  assert.match(elements.get("#avatar-search-status").textContent, /30 avatares/);
+  grid.children[30].listeners.keydown({ key: "End", preventDefault() {} });
+  assert.equal(grid.children[224].attributes["aria-checked"], "true");
+  elements.get("#avatar-search").value = "";
+  elements.get("#avatar-search").listeners.input();
   grid.children[11].listeners.click();
   await elements.get("#save-avatar").listeners.click();
   document.querySelector("#nickname-input").value = "Visitante";
@@ -87,14 +108,14 @@ test("entrada, seleção de avatar e conta preservam o perfil", async () => {
   assert.equal(window.BlefeRanking.requireAccount(), "token");
   assert.equal(window.BlefeProfile.get().avatar, 8);
   elements.get("#profile-button").listeners.click();
-  grid.children[49].listeners.click();
+  grid.children[299].listeners.click();
   const saving = elements.get("#save-avatar").listeners.click();
   cancelled = false;
   elements.get("#avatar-dialog").listeners.cancel({ preventDefault() { cancelled = true; } });
   assert.equal(cancelled, true);
   await saving;
-  assert.equal(window.BlefeProfile.get().avatar, 50);
-  assert.equal(requests.at(-1).payload.avatar, 50);
+  assert.equal(window.BlefeProfile.get().avatar, 300);
+  assert.equal(requests.at(-1).payload.avatar, 300);
   elements.get("#account-password").value = "password";
   elements.get("#account-dialog").listeners.close();
   assert.equal(elements.get("#account-password").value, "");

@@ -54,7 +54,7 @@ async function setup(healthResponse = { ok: true, json: async () => ({ playersOn
     clearInterval() {},
     setTimeout() { return 1; },
     clearTimeout() {},
-    BlefeGame: { startOnlineRoom() {}, startOffline() {}, applyRoomSnapshot() {}, leaveToMenu() {} },
+    BlefeGame: { startOnlineRoom(session) { this.session = session; }, startOffline() {}, applyRoomSnapshot() {}, leaveToMenu() {} },
     BlefeRanking: { getPlayer: () => null, requireAccount: () => null },
     BlefeProfile: { get: () => ({ nickname: "Ana", avatar: 1 }), getToken: () => "" },
     BlefeAvatars: globalThis.BlefeAvatars
@@ -189,6 +189,27 @@ test("eventos de conexão anteriores e posteriores ao início aparecem uma vez n
   }
   assert.ok(messages.every((message) => message.className.includes("chat-system-message")));
   assert.equal(elements.get("#chat-toggle-button").title, "Minimizar chat");
+});
+
+test("jogada online mostra envio imediato e confirma ou informa rejeição", async () => {
+  const { elements, Socket, window } = await setup();
+  elements.get("#online-button").listeners.click();
+  const socket = Socket.instance;
+  socket.listeners.open();
+  socket.emit({ type: "room-created", publicId: "a", room: { name: "Mesa", players: [{ id: "a", nickname: "Ana" }] } });
+  socket.emit({ type: "room-started" });
+  const pending = elements.get("#action-pending");
+  assert.equal(window.BlefeGame.session.sendAction({ action: "play", cardIndex: 0 }), true);
+  assert.equal(pending.hidden, false);
+  assert.match(pending.textContent, /Enviando/);
+  const request = socket.sent.at(-1);
+  socket.emit({ type: "action-accepted", id: request.requestId + 1 });
+  assert.equal(pending.hidden, false);
+  socket.emit({ type: "action-accepted", id: request.requestId });
+  assert.equal(pending.hidden, true);
+  window.BlefeGame.session.sendAction({ action: "play", cardIndex: 0 });
+  socket.emit({ type: "error", message: "Não é sua vez.", requestId: socket.sent.at(-1).requestId });
+  assert.match(pending.textContent, /Não é sua vez/);
 });
 
 test("chat diferencia abandono de desconexão e informa o vencedor", async () => {
