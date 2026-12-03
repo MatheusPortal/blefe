@@ -636,10 +636,10 @@ function resolveEffect(game, type, owner, guesser, correct) {
     Object.assign(result, damage(guesser, 3), { cards: drawCards(game, guesser, 1) });
     result.ownerShields = gainShield(owner, 2);
   } else if (type === "elefante") {
-    const hpLost = Math.min(1, guesser.hp);
     const shieldsLost = Math.min(2, guesser.shields);
-    guesser.hp -= hpLost;
     guesser.shields -= shieldsLost;
+    const hpLost = guesser.shields === 0 ? Math.min(1, guesser.hp) : 0;
+    guesser.hp -= hpLost;
     result.hpLost = hpLost;
     result.shieldsLost = shieldsLost;
   } else if (type === "tartaruga") {

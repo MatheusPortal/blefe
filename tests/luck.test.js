@@ -64,6 +64,33 @@ test("ganhos de escudo respeitam o limite no offline e no servidor", () => {
   }
 });
 
+test("elefante só tira vida quando os escudos acabam, offline e no servidor", () => {
+  const offlineCode = source.slice(source.indexOf("  function gainLuck("), source.indexOf("  function triggerVisualEffect("));
+  const serverCode = serverSource.slice(serverSource.indexOf("function damage("), serverSource.indexOf("function checkEliminationsAndWinner("));
+  for (const shields of [0, 1, 2, 3, 5]) {
+    for (const hp of [0, 1, 5]) {
+      const owner = { id: "owner", name: "Dono", hp: 5, shields: 0, luck: 0, hand: [] };
+      const guesser = { id: "guesser", name: "Palpite", hp, shields, luck: 0, hand: [] };
+      const serverGuesser = { ...guesser };
+      const offline = vm.runInNewContext(`${offlineCode}\nresolveCardEffect`, {
+        state: { players: { owner, guesser } }, MAX_LUCK: 5
+      });
+      const server = vm.runInNewContext(`${serverCode}\nresolveEffect`, {});
+      const message = offline("elefante", "owner", "guesser", false);
+      const result = server({}, "elefante", { ...owner }, serverGuesser, false);
+      const shieldsLost = Math.min(2, shields);
+      const hpLost = shields <= 2 ? Math.min(1, hp) : 0;
+      assert.equal(guesser.shields, shields - shieldsLost);
+      assert.equal(guesser.hp, hp - hpLost);
+      assert.equal(serverGuesser.shields, guesser.shields);
+      assert.equal(serverGuesser.hp, guesser.hp);
+      assert.equal(result.shieldsLost, shieldsLost);
+      assert.equal(result.hpLost, hpLost);
+      assert.match(message, new RegExp(`−${hpLost} vida; −${shieldsLost} escudo`));
+    }
+  }
+});
+
 test("ganhos de vida e sorte param em cinco no offline e no servidor", () => {
   const offlineCode = source.slice(source.indexOf("  function gainLuck("), source.indexOf("  function triggerVisualEffect("));
   const serverCode = serverSource.slice(serverSource.indexOf("function damage("), serverSource.indexOf("function checkEliminationsAndWinner("));

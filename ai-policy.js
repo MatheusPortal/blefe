@@ -97,7 +97,10 @@
         case "peixe": draw(2); g.shields = Math.max(0, g.shields - 3); luck(o, 1); o.hp = Math.min(5, o.hp + 1); break;
         case "tigre": damage(1); draw(2); break;
         case "macaco": damage(3); draw(1); shield(o, 2); break;
-        case "elefante": g.hp = Math.max(0, g.hp - 1); g.shields = Math.max(0, g.shields - 2); break;
+        case "elefante":
+          g.shields = Math.max(0, g.shields - 2);
+          if (g.shields === 0) g.hp = Math.max(0, g.hp - 1);
+          break;
         case "tartaruga": draw(1); g.shields = Math.max(0, g.shields - 1); shield(o, 1); break;
         case "coringa":
           o.hp = Math.min(5, o.hp + 1);

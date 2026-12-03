@@ -29,6 +29,13 @@ test("IA não atribui valor a escudos acima do limite", () => {
   assert.equal(AI.effectValue("elefante", owner, target, true, 0), 0);
 });
 
+test("IA só considera perda de vida do elefante quando o escudo acaba", () => {
+  const owner = { hp: 5, shields: 0, luck: 0, cards: 3 };
+  const target = { hp: 1, shields: 3, luck: 0, cards: 3 };
+  assert.ok(AI.effectValue("elefante", owner, { ...target, shields: 2 }, false, 0) >= 12);
+  assert.ok(AI.effectValue("elefante", owner, target, false, 0) < 12);
+});
+
 test("IA considera Troca obrigatória mesmo quando é desfavorável", () => {
   const owner = { hp: 5, shields: 0, luck: 0, cards: 1 };
   const target = { hp: 5, shields: 0, luck: 0, cards: 4 };

@@ -47,6 +47,8 @@ cd android
 
 O APK fica em `android/app/build/outputs/apk/debug/app-debug.apk`, usa o identificador `com.matheusportal.blefedemesa` e requer Android 6.0 (API 23) ou superior. É assinado com chave de depuração e serve apenas para testes. Para publicação, gere uma versão release com chave própria protegida e siga as exigências da loja. Em Windows, caminhos com caracteres não ASCII podem exigir `-Pandroid.overridePathCheck=true`; prefira uma pasta sem acentos. O Android WebView deve estar atualizado.
 
+O conteúdo do aplicativo respeita as áreas das barras de sistema e recortes da tela; a aparência dessas áreas depende do Android e do dispositivo.
+
 **Windows x64:** requer Node.js 22.12 ou superior para as ferramentas de compilação. Em um Windows x64, execute `npm ci` e `npm run build:windows`. A pasta criada em `dist` contém `Blefe de Mesa.exe` e os arquivos necessários; mantenha-os juntos. O executável é portátil e não possui assinatura de código. Ele pode ser preparado para distribuição via Steam, mas não inclui integração com Steamworks: publicação exige conta, configuração do aplicativo e envio do build pela Steamworks/SteamPipe, além da revisão da Valve.
 
 Para atualizar os aplicativos, distribua uma nova compilação: atualizar a página não substitui os arquivos incluídos. A versão Android requer `versionCode` maior a cada publicação. Mantenha `versionName`, a versão npm, a meta e os parâmetros de cache do HTML sincronizados.
@@ -77,7 +79,7 @@ Para atualizar os aplicativos, distribua uma nova compilação: atualizar a pág
 - Peixe: ao errar, o adversário compra 2 cartas e perde até 3 escudos; quem jogou ganha 1 sorte e 1 vida.
 - Tigre: um palpite errado causa 1 de dano.
 - Macaco: um palpite errado causa 3 de dano, dá 1 carta ao adversário e 2 escudos a quem jogou.
-- Elefante: um palpite errado tira 1 vida e até 2 escudos do adversário.
+- Elefante: um palpite errado tira até 2 escudos do adversário; se o escudo ficar zerado após a perda, também tira 1 vida.
 - Tartaruga: um palpite certo recupera 1 vida ou, com vida cheia, dá 1 escudo.
 - Troca: em erro, as mãos são trocadas automaticamente na rodada. Se for a última carta de quem jogou, a vitória acontece antes da troca. Em acerto, não há troca.
 - Coringa: em erro, quem jogou ganha 1 vida e 1 escudo. Clique em até 2 cartas no leque adversário para revelá-las, escolha 1 delas e depois uma carta própria para trocá-las. Se o adversário tiver somente 1 carta, revele essa carta. Se o Coringa for sua última carta, você vence antes da troca.

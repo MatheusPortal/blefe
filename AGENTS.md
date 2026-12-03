@@ -58,6 +58,8 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 - **Acessibilidade**: `aria-label` em botões só de ícone, `role="status"` nas mensagens, foco visível (`outline` lime).
 - **Tutorial visual**: botão na partida, sem pausar cronômetros; destaca as áreas e acompanha as etapas locais do Coringa.
 - **Conexão**: ações online exibem envio imediato e confirmação do servidor; o ping depende da rede e da região de hospedagem.
+- **Elefante**: remove até 2 escudos; somente se o escudo zerar após essa remoção, remove também 1 vida. Manter a regra igual no cliente, no servidor e na avaliação da IA.
+- **Android**: o WebView respeita as áreas das barras do sistema e recortes da tela, inclusive no Android com edge-to-edge.
 
 ## 3. Regras de trabalho
 
@@ -81,6 +83,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.12.1: efeito do Elefante corrigido e área do WebView ajustada às barras do sistema Android.
 - 1.12.0: logo do felino no site, aplicativo Android (APK de teste) e pacote Windows portátil com jogo local e API remota.
 - 1.11.0: tutorial visual em partida, 300 avatares pesquisáveis, seleção de mãos grandes e confirmação de jogadas online.
 - 1.10.1: mesa mobile ampliada, espera e contagem regressiva minimalistas, spinner lento e desenho do canvas otimizado.

@@ -29,7 +29,7 @@
     peixe: { name: "Peixe", emoji: "🐟", color: "#7ec9e8", effect: "Erro — adversário: +2 cartas, −3 escudos; quem jogou: +1 sorte, +1 vida. Acerto — quem adivinhou: +1 vida." },
     tigre: { name: "Tigre", emoji: "🐅", color: "#ec8b51", effect: "Erro — adversário: −1 vida, +2 cartas. Acerto — quem adivinhou: +1 vida ou, se cheia, +1 escudo." },
     macaco: { name: "Macaco", emoji: "🐒", color: "#c49668", effect: "Erro — adversário: −3 de dano, +1 carta; quem jogou: +2 escudos. Acerto — quem adivinhou: +1 sorte." },
-    elefante: { name: "Elefante", emoji: "🐘", color: "#91a8b8", effect: "Erro — adversário: −1 vida, −2 escudos. Acerto — quem adivinhou: +1 escudo." },
+    elefante: { name: "Elefante", emoji: "🐘", color: "#91a8b8", effect: "Erro — adversário: −2 escudos; se ficar sem escudo, −1 vida. Acerto — quem adivinhou: +1 escudo." },
     tartaruga: { name: "Tartaruga", emoji: "🐢", color: "#7bc99c", effect: "Erro — adversário: +1 carta, −1 escudo; quem jogou: +1 escudo. Acerto — quem adivinhou: +1 vida ou, se cheia, +1 escudo." },
     troca: { name: "Troca", emoji: "🔄", color: "#d9c477", effect: "Erro — as mãos são trocadas automaticamente. Última carta: vitória antes da troca." },
     coringa: { name: "Coringa", emoji: "🃏", color: "#f1839a", effect: "Erro — quem jogou: +1 vida, +1 escudo; revela até 2 cartas e troca 1 delas por uma carta própria." }
@@ -977,10 +977,10 @@ const DESKTOP_CARD_HEIGHT = 160;
         return `${damage}; compra ${draw}; ${owner.name} ${gainShield(owner, 2)}`;
       }
       case "elefante": {
-        const lostLife = Math.min(1, guesser.hp);
         const lostShields = Math.min(2, guesser.shields);
-        guesser.hp -= lostLife;
         guesser.shields -= lostShields;
+        const lostLife = guesser.shields === 0 ? Math.min(1, guesser.hp) : 0;
+        guesser.hp -= lostLife;
         return `−${lostLife} vida; −${lostShields} ${lostShields === 1 ? "escudo" : "escudos"}`;
       }
       case "vaca": {

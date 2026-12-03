@@ -3,7 +3,10 @@ package com.matheusportal.blefedemesa;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.graphics.Insets;
+import android.view.WindowInsets;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -47,6 +50,19 @@ public final class MainActivity extends Activity {
             }
         });
         setContentView(webView);
+        webView.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+                Insets bars = insets.getInsets(types);
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+                return new WindowInsets.Builder(insets).setInsets(types, Insets.NONE).build();
+            } else {
+                view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                        insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+                return insets.consumeSystemWindowInsets();
+            }
+        });
+        webView.requestApplyInsets();
         webView.loadUrl("https://" + HOST + "/assets/index.html");
     }
 
