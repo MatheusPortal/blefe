@@ -65,6 +65,7 @@ Para atualizar os aplicativos, distribua uma nova compilação: atualizar a pág
 - Ao redor da carta central, a seta circular verde marca quem joga; as azuis marcam quem deve adivinhar. Na mesa de quatro, os assentos seguem a ordem dos turnos no sentido horário.
 - Vida (vermelho), escudo (azul) e sorte (amarelo) ficam em uma roda segmentada ao redor do avatar de cada jogador; cada atributo tem limite de 5. O cronômetro e a rodada ficam em lados opostos da mesa, e o ícone de sorte aparece próximo à mão durante o palpite.
 - As cartas da mão e as escolhas do Coringa podem ser identificadas e acionadas por teclado ou leitor de tela.
+- Durante a partida, a marca e a versão atual ficam ocultas e o texto da mesa não pode ser selecionado; o chat continua selecionável.
 - As opções de palpite formam um leque de cartas. Ao lado da mesa, o chat exibe eventos do sistema, da conexão e resultados das cartas em cards; no modo offline, funciona como log sem envio de mensagens.
 - A mesa ocupa a largura disponível no celular e usa uma resolução de canvas limitada para reduzir o custo de renderização.
 - Cada partida sorteia uma das três mesas: verde, azul ou vinho. No online, os dois jogadores veem a mesma mesa.

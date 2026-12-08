@@ -77,6 +77,8 @@ button { font: inherit; }
 }
 .version-update:hover { background: rgba(201, 239, 116, .2); }
 .version-update[hidden] { display: none; }
+.game-mode .brand, .game-mode .app-version { display: none; }
+.game-mode .topbar-actions { margin-left: auto; }
 
 .brand {
   display: inline-flex;
@@ -568,6 +570,8 @@ button { font: inherit; }
 
 .table-wrap {
   position: relative;
+  -webkit-user-select: none;
+  user-select: none;
   width: 100%;
   aspect-ratio: 1100 / 720;
   flex: none;

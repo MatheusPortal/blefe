@@ -275,6 +275,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     leaveGameButton.hidden = false;
     restartButton.hidden = Boolean(onlineRole);
     tutorialButton.hidden = false;
+    document.body.classList.add("game-mode");
     document.body.classList.toggle("online-mode", Boolean(onlineRole));
   }
 
@@ -300,7 +301,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     tutorial.hidden = true;
     tutorialButton.setAttribute("aria-pressed", "false");
     tutorialPhase = "";
-    document.body.classList.remove("online-mode");
+    document.body.classList.remove("game-mode", "online-mode");
   }
 
   function startOfflineGame() {

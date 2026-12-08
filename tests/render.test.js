@@ -18,6 +18,34 @@ const arrowCode = source.slice(source.indexOf("  function drawTurnArrows("), sou
 const roomHandCode = source.slice(source.indexOf("  function drawRoomHand("), source.indexOf("  function drawSpectatorHand("));
 const opponentHitCode = source.slice(source.indexOf("  function getRevealedOpponentLayouts("), source.indexOf("  function getOpponentCardLayouts("));
 
+test("modo de partida é ativado offline e online e removido ao voltar ao menu", () => {
+  const code = source.slice(source.indexOf("  function showGameView()"), source.indexOf("  function startOfflineGame()"));
+  for (const role of [null, "room"]) {
+    const classes = new Set();
+    const classList = {
+      add: (...names) => names.forEach((name) => classes.add(name)),
+      remove: (...names) => names.forEach((name) => classes.delete(name)),
+      toggle(name, enabled) { if (enabled) classes.add(name); else classes.delete(name); }
+    };
+    const context = {
+      document: { body: { classList } },
+      window: { cancelAnimationFrame() {} },
+      clearGameTimers() {}, mainMenu: {}, gameShell: {}, leaveGameButton: {}, restartButton: {},
+      tutorialButton: { setAttribute() {} }, tutorial: {}, spectatorIndicator: {},
+      onlineRole: role, cardFlightFrame: null, resultAnimationFrame: null
+    };
+    const views = vm.runInNewContext(`${code}\n({ showGameView, showMenuView })`, context);
+    views.showGameView();
+    assert.equal(context.gameShell.hidden, false);
+    assert.equal(classes.has("game-mode"), true);
+    assert.equal(classes.has("online-mode"), Boolean(role));
+    views.showMenuView();
+    assert.equal(context.gameShell.hidden, true);
+    assert.equal(classes.has("game-mode"), false);
+    assert.equal(classes.has("online-mode"), false);
+  }
+});
+
 test("fundo da mesa é reutilizado e atualizado ao mudar tema ou resolução", () => {
   const code = source.slice(source.indexOf("  function drawTableSurface("), source.indexOf("  function paintTableSurface("));
   const painted = [];

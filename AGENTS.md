@@ -53,7 +53,8 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 - **Mesa (canvas)**: mesa e cartas com tamanho da v1.5 (mão 116×160, oponente 94×132, hover ampliado 200×270). Cartas do centro
   compactas (86×122 desktop, 108×154 mobile). Setas de turno no estilo UNO: arcos grossos coloridos com ponta, o turno
   ativo em destaque (lime para jogar, azul para adivinhar). No mobile, a mesa ocupa a largura disponível limitada pela altura
-  da tela; o fundo é reutilizado entre quadros e a resolução no desktop é limitada a 1,25×. Não aumentar cartas sem pedido explícito.
+  da tela; o fundo é reutilizado entre quadros e a resolução no desktop é limitada a 1,25×. A marca e a versão atual ficam ocultas
+  durante a partida; a mesa não permite selecionar texto, mas o chat continua selecionável. Não aumentar cartas sem pedido explícito.
 - **HUD dos jogadores**: posições por assento em `.has-four-players`; não sobrepor cronômetro nem indicador de abertura.
 - **Acessibilidade**: `aria-label` em botões só de ícone, `role="status"` nas mensagens, foco visível (`outline` lime).
 - **Tutorial visual**: botão na partida, sem pausar cronômetros; destaca as áreas e acompanha as etapas locais do Coringa.
@@ -85,6 +86,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.14.1: marca e versão atual ocultas durante a partida; seleção de texto desativada na mesa.
 - 1.14.0: efeitos de Peixe, Tartaruga, Elefante e Macaco reformulados no offline, online e na IA.
 - 1.13.0: entrada e menu simplificados, senha visível opcional e Lore sempre offline com sincronização de aprendizado e vitórias.
 - 1.12.2: WebView Android redimensionado para não ficar atrás das barras do sistema.
