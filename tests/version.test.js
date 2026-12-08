@@ -72,7 +72,7 @@ test("versão da página, arquivos e pacotes permanecem sincronizados", async ()
   ]);
   for (const asset of assets) assert.equal(asset[2], version);
   const logos = [...html.matchAll(/(?:href|src)="logo\.png\?v=([^"]+)"/g)];
-  assert.equal(logos.length, 2);
+  assert.equal(logos.length, 3);
   for (const logo of logos) assert.equal(logo[1], version);
 });
 
@@ -134,7 +134,7 @@ test("versão permanece visível quando o jogo é aberto como arquivo offline", 
 test("aplicativos nativos não oferecem atualização da página local", () => {
   const fixture = setup("https:", "WebView BlefeDeMesaApp/1");
   assert.equal(fixture.elements["#app-version"].textContent, "v1.1.0");
-  assert.equal(fixture.elements["#version-status"].textContent, "Atualize instalando nova versão");
+  assert.equal(fixture.elements["#version-status"].textContent, "");
   assert.equal(fixture.elements["#version-update"].hidden, true);
   assert.equal(fixture.elements["#version-update"].listeners.click, undefined);
 });

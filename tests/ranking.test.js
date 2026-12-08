@@ -2,6 +2,56 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { createRanking } from "../ranking.js";
+import "../ai-policy.js";
+
+test("eventos locais são persistidos uma vez e atualizam aprendizado e vitórias da Lore", async (t) => {
+  const OriginalPool = pg.Pool;
+  const events = new Map();
+  const matches = new Set();
+  let model;
+  class FakePool {
+    async query(sql, values = []) {
+      if (sql.includes("CREATE SCHEMA") || ["BEGIN", "COMMIT", "ROLLBACK"].includes(sql)) return {};
+      if (sql.startsWith("INSERT INTO blefe.ai_model")) {
+        model ||= JSON.parse(values[0]);
+        return {};
+      }
+      if (sql.startsWith("SELECT model FROM blefe.ai_model")) return { rows: [{ model }] };
+      if (sql.startsWith("INSERT INTO blefe.offline_events")) {
+        if (events.has(values[0])) return { rowCount: 0 };
+        events.set(values[0], values[1]);
+        return { rowCount: 1 };
+      }
+      if (sql.startsWith("UPDATE blefe.ai_model")) { model = JSON.parse(values[0]); return {}; }
+      if (sql.startsWith("INSERT INTO blefe.matches")) { matches.add(values[0]); return {}; }
+      throw new Error(`Consulta inesperada: ${sql}`);
+    }
+    async connect() { return { query: this.query.bind(this), release() {} }; }
+    async end() {}
+  }
+  pg.Pool = FakePool;
+  t.after(() => { pg.Pool = OriginalPool; });
+  const ranking = await createRanking({
+    databaseUrl: "postgresql://test:test@localhost/test", supabaseUrl: "https://example.test",
+    publicKey: "test", caFile: new URL("../supabase-ca.crt", import.meta.url)
+  });
+  const previous = globalThis.BlefeAI.createModel();
+  previous.observations = 2;
+  previous.humanPlays.vaca = 2;
+  await ranking.initializeLearning(previous);
+  const observation = { played: "leao", guessed: null, reward: { action: "guess", card: "leao", value: 5 } };
+  const learning = { id: "00000000-0000-4000-8000-000000000001", kind: "learning", observation };
+  const win = { id: "00000000-0000-4000-8000-000000000002", kind: "lore-win" };
+  await ranking.recordOfflineEvent(learning);
+  await ranking.recordOfflineEvent(learning);
+  await ranking.recordOfflineEvent(win);
+  await ranking.recordOfflineEvent(win);
+  const updated = await ranking.getLearning();
+  assert.equal(updated.observations, 3);
+  assert.equal(updated.humanPlays.vaca, 2);
+  assert.deepEqual(updated.aiRewards.guess.leao, { count: 1, total: 5 });
+  assert.equal(matches.size, 1);
+});
 
 test("ranking aceita contas confirmadas, reserva Lore e registra vitórias uma só vez", async (t) => {
   const OriginalPool = pg.Pool;

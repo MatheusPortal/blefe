@@ -611,25 +611,7 @@
   });
   document.querySelector("#offline-button").addEventListener("click", () => {
     leaveRoom();
-    if (!window.BlefeRanking.getPlayer()) {
-      window.BlefeGame.startOffline();
-      return;
-    }
-    const token = window.BlefeRanking.requireAccount();
-    startingOfflineRanked = true;
-    offlineUnrankedButton.hidden = true;
-    offlineDialog.showModal();
-    closeOfflineButton.disabled = true;
-    setStatus("Iniciando partida offline com ranking...");
-    if (!["http:", "https:"].includes(location.protocol)) {
-      startingOfflineRanked = false;
-      closeOfflineButton.disabled = false;
-      offlineUnrankedButton.hidden = false;
-      setStatus("O ranking precisa do servidor. Você pode jogar sem pontuação.");
-      return;
-    }
-    openSocket();
-    send("play-ranked-lore", { token });
+    window.BlefeGame.startOffline();
   });
   offlineUnrankedButton.addEventListener("click", () => {
     offlineUnrankedButton.hidden = true;

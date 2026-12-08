@@ -15,6 +15,7 @@
   const nickname = document.querySelector("#account-nickname");
   const email = document.querySelector("#account-email");
   const password = document.querySelector("#account-password");
+  const passwordToggle = document.querySelector("#password-toggle");
   const signout = document.querySelector("#signout-button") || { hidden: true, addEventListener() {} };
   const avatarGrid = document.querySelector("#avatar-grid");
   const avatarSearch = document.querySelector("#avatar-search");
@@ -67,6 +68,10 @@
   }
 
   function setAccountMode(mode) {
+    password.type = "password";
+    passwordToggle.textContent = "Mostrar";
+    passwordToggle.setAttribute("aria-label", "Mostrar senha");
+    passwordToggle.setAttribute("aria-pressed", "false");
     accountMode = mode;
     const login = mode === "login";
     const profile = mode === "profile";
@@ -84,6 +89,14 @@
     document.querySelector("#account-submit").textContent = login ? "Entrar" : profile ? "Salvar perfil" : "Criar conta";
     document.querySelector("#signup-button").textContent = login ? "Ainda não tem conta? Criar conta" : "Já tem conta? Entrar";
   }
+
+  passwordToggle.addEventListener("click", () => {
+    const visible = password.type === "password";
+    password.type = visible ? "text" : "password";
+    passwordToggle.textContent = visible ? "Ocultar" : "Mostrar";
+    passwordToggle.setAttribute("aria-label", visible ? "Ocultar senha" : "Mostrar senha");
+    passwordToggle.setAttribute("aria-pressed", String(visible));
+  });
 
   function openAccount(message = "", mode = "login") {
     pendingToken = "";

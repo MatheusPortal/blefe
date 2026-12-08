@@ -140,8 +140,10 @@ const DESKTOP_CARD_HEIGHT = 160;
   let systemEventSequence = 0;
   let lastSystemEventId = 0;
   let globalLearning = createLocalLearningModel();
-  let learningAvailable = false;
-  let learningLoadPromise = null;
+  const pendingEvents = new Map();
+  const pendingPrefix = "blefe-offline-event:";
+  const learningApi = location.protocol === "file:" ? "https://blefe-de-mesa.onrender.com" : "";
+  let syncPromise = null;
   let actionRenderKey = "";
   let accessibleCardsKey = "";
 
@@ -168,55 +170,104 @@ const DESKTOP_CARD_HEIGHT = 160;
     return true;
   }
 
-  async function loadGlobalLearning() {
+  function eventId() {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    bytes[6] = (bytes[6] & 15) | 64;
+    bytes[8] = (bytes[8] & 63) | 128;
+    const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  function restorePendingEvents() {
     try {
-      const response = await fetch("/api/ai-learning", { cache: "no-store" });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      if (!applyLearningModel(await response.json())) throw new Error("Modelo global inválido");
-      learningAvailable = true;
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (!key?.startsWith(pendingPrefix)) continue;
+        const event = JSON.parse(localStorage.getItem(key));
+        if (event?.id === key.slice(pendingPrefix.length)) pendingEvents.set(event.id, event);
+      }
     } catch (error) {
-      learningAvailable = false;
-      try {
-        const saved = JSON.parse(localStorage.getItem("blefe-ai-learning") || "null");
-        if (!applyLearningModel(saved)) globalLearning = createLocalLearningModel();
-      } catch {
-        globalLearning = createLocalLearningModel();
-      }
-      if (location.protocol === "http:" || location.protocol === "https:") {
-        console.warn(`Aprendizado global indisponível: ${error.message}. Usando o perfil deste dispositivo.`);
-      }
+      console.warn(`Não foi possível recuperar eventos offline: ${error.message}`);
     }
   }
 
-  async function recordLearningObservation(played, guessed, reward) {
-    if (onlineRole) return;
-    const payload = { played, guessed, reward };
-    if (learningLoadPromise) await learningLoadPromise;
-    AI.addObservation(globalLearning, payload);
-    if (learningAvailable) {
-      try {
-        const response = await fetch("/api/ai-learning", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const model = await response.json();
-        if (model.observations >= globalLearning.observations && !applyLearningModel(model)) {
-          throw new Error("Modelo global inválido");
-        }
-        return;
-      } catch (error) {
-        learningAvailable = false;
-        console.warn(`Não foi possível atualizar o aprendizado global: ${error.message}.`);
-      }
-    }
+  function queueOfflineEvent(kind, observation) {
+    let event;
     try {
-      localStorage.setItem("blefe-ai-learning", JSON.stringify(globalLearning));
+      event = { id: eventId(), kind };
+      if (observation) event.observation = observation;
+      pendingEvents.set(event.id, event);
+      localStorage.setItem(pendingPrefix + event.id, JSON.stringify(event));
     } catch (error) {
-      console.warn(`Não foi possível salvar o aprendizado deste dispositivo: ${error.message}`);
+      console.warn(`Não foi possível salvar evento offline neste dispositivo: ${error.message}`);
+      window.BlefeOnline?.logGameEvent("Não foi possível salvar a sincronização offline neste dispositivo.");
+    }
+    if (event) syncOfflineEvents();
+  }
+
+  async function loadGlobalLearning() {
+    try {
+      const response = await fetch(`${learningApi}/api/ai-learning`, { cache: "no-store", signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const model = await response.json();
+      if (!applyLearningModel(model)) throw new Error("Modelo global inválido");
+      try {
+        localStorage.setItem("blefe-ai-learning-base", JSON.stringify(model));
+      } catch (error) {
+        console.warn(`Não foi possível salvar o aprendizado global: ${error.message}`);
+      }
+      for (const event of pendingEvents.values()) {
+        if (event.kind === "learning" && AI.validObservation(event.observation)) AI.addObservation(globalLearning, event.observation);
+      }
+    } catch (error) {
+      console.warn(`Aprendizado global indisponível: ${error.message}. Usando o perfil deste dispositivo.`);
     }
   }
+
+  function syncOfflineEvents() {
+    if (syncPromise) return syncPromise;
+    syncPromise = (async () => {
+      try {
+        for (const event of pendingEvents.values()) {
+          const response = await fetch(`${learningApi}/api/offline-sync`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(event),
+            signal: AbortSignal.timeout(10000)
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          localStorage.removeItem(pendingPrefix + event.id);
+          pendingEvents.delete(event.id);
+        }
+        await loadGlobalLearning();
+      } catch (error) {
+        console.warn(`Sincronização offline pendente: ${error.message}`);
+      }
+    })().finally(() => { syncPromise = null; });
+    return syncPromise;
+  }
+
+  function recordLearningObservation(played, guessed, reward) {
+    if (onlineRole) return;
+    const observation = { played, guessed, reward };
+    AI.addObservation(globalLearning, observation);
+    queueOfflineEvent("learning", observation);
+  }
+
+  restorePendingEvents();
+  try {
+    const saved = JSON.parse(localStorage.getItem("blefe-ai-learning-base") || localStorage.getItem("blefe-ai-learning") || "null");
+    applyLearningModel(saved);
+  } catch (error) {
+    console.warn(`Não foi possível recuperar o aprendizado local: ${error.message}`);
+  }
+  for (const event of pendingEvents.values()) {
+    if (event.kind === "learning" && AI.validObservation(event.observation)) AI.addObservation(globalLearning, event.observation);
+  }
+  window.addEventListener("online", syncOfflineEvents);
+  window.setInterval(syncOfflineEvents, 60_000);
+  syncOfflineEvents();
 
   function showGameView() {
     mainMenu.hidden = true;
@@ -257,7 +308,7 @@ const DESKTOP_CARD_HEIGHT = 160;
     onlineSession = null;
     onlineNames = null;
     window.BlefeOnline?.showOfflineLog(AI_NAME);
-    learningLoadPromise = loadGlobalLearning();
+    syncOfflineEvents();
     showGameView();
     startGame();
   }
@@ -1399,6 +1450,7 @@ const DESKTOP_CARD_HEIGHT = 160;
   }
 
   function endGame(winnerKey, reason) {
+    if (!onlineRole && !state.gameOver && winnerKey === "ai") queueOfflineEvent("lore-win");
     state.phase = "game-over";
     state.gameOver = true;
     state.winner = winnerKey;

@@ -800,7 +800,12 @@ function resolveRound(room) {
     };
     if (globalThis.BlefeAI.validObservation(observation)) {
       globalThis.BlefeAI.addObservation(aiLearning, observation);
-      saveLearningModel().catch(() => {});
+      if (ranking) {
+        ranking.recordOfflineEvent({ id: randomUUID(), kind: "learning", observation })
+          .catch((error) => logEvent("ai-learning-save-error", { message: error.message }));
+      } else {
+        saveLearningModel().catch(() => {});
+      }
     }
   }
   game.publicDiscards.push(game.activeCard);
@@ -1293,6 +1298,18 @@ async function handleMessage(peer, message) {
 
 const server = createServer(async (request, response) => {
   const url = new URL(request.url || "/", "http://localhost");
+  if (["/api/ai-learning", "/api/offline-sync"].includes(url.pathname) && request.headers.origin === "null") {
+    response.setHeader("access-control-allow-origin", "null");
+    response.setHeader("vary", "Origin");
+    if (request.method === "OPTIONS") {
+      response.writeHead(204, {
+        "access-control-allow-methods": "GET, POST, OPTIONS",
+        "access-control-allow-headers": "content-type"
+      });
+      response.end();
+      return;
+    }
+  }
   if (["/api/account/login", "/api/account/signup", "/api/account/session"].includes(url.pathname) && request.method === "POST") {
     if (!ranking) return learningResponse(response, { error: "Contas indisponíveis." }, 503);
     const origin = request.socket.remoteAddress || "unknown";
@@ -1361,7 +1378,42 @@ const server = createServer(async (request, response) => {
   }
 
   if (url.pathname === "/api/ai-learning" && request.method === "GET") {
-    learningResponse(response, aiLearning);
+    try {
+      if (ranking) aiLearning = await ranking.getLearning();
+      learningResponse(response, aiLearning);
+    } catch (error) {
+      logEvent("ai-learning-read-error", { message: error.message });
+      learningResponse(response, { error: "Aprendizado indisponível." }, 503);
+    }
+    return;
+  }
+
+  if (url.pathname === "/api/offline-sync" && request.method === "POST") {
+    if (!ranking) return learningResponse(response, { error: "Sincronização indisponível." }, 503);
+    const origin = request.socket.remoteAddress || "unknown";
+    const now = Date.now();
+    const window = learningWriteOrigin.get(origin) || { startedAt: now, count: 0 };
+    if (now - window.startedAt >= 60_000) {
+      window.startedAt = now;
+      window.count = 0;
+    }
+    window.count += 1;
+    learningWriteOrigin.set(origin, window);
+    if (window.count > 120) return learningResponse(response, { error: "Muitas observações em pouco tempo." }, 429);
+    try {
+      const event = await readJsonBody(request);
+      if (!event || typeof event.id !== "string"
+        || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.id)
+        || !["learning", "lore-win"].includes(event.kind)
+        || (event.kind === "learning" && !globalThis.BlefeAI.validObservation(event.observation))) {
+        return learningResponse(response, { error: "Evento offline inválido." }, 400);
+      }
+      await ranking.recordOfflineEvent(event);
+      learningResponse(response, { accepted: true });
+    } catch (error) {
+      logEvent("offline-sync-error", { message: error.message });
+      learningResponse(response, { error: "Não foi possível sincronizar o evento." }, 503);
+    }
     return;
   }
 
@@ -1385,8 +1437,13 @@ const server = createServer(async (request, response) => {
         learningResponse(response, { error: "Observação inválida." }, 400);
         return;
       }
-      globalThis.BlefeAI.addObservation(aiLearning, observation);
-      await saveLearningModel();
+      if (ranking) {
+        await ranking.recordOfflineEvent({ id: randomUUID(), kind: "learning", observation });
+        aiLearning = await ranking.getLearning();
+      } else {
+        globalThis.BlefeAI.addObservation(aiLearning, observation);
+        await saveLearningModel();
+      }
       learningResponse(response, aiLearning);
     } catch (error) {
       learningResponse(response, { error: error.message }, 400);
@@ -1523,9 +1580,14 @@ try {
     publicKey: process.env.SUPABASE_ANON_KEY,
     caFile: process.env.SUPABASE_CA_FILE || path.join(root, "supabase-ca.crt")
   });
-  if (ranking) logEvent("ranking-ready");
+  if (ranking) {
+    aiLearning = await ranking.initializeLearning(aiLearning);
+    logEvent("ranking-ready");
+  }
   else logEvent("ranking-unavailable", { message: "Configuração do Supabase incompleta." });
 } catch (error) {
   logEvent("ranking-start-error", { message: error.message });
+  if (ranking) await ranking.close();
+  ranking = null;
 }
 server.listen(port, "0.0.0.0", () => logEvent("server-ready", { port }));

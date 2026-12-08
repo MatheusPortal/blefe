@@ -16,6 +16,7 @@ function fixture(ownerHand, targetHand) {
     WebSocket: { OPEN: 1 },
     globalThis: { BlefeAI: globalThis.BlefeAI },
     aiLearning: globalThis.BlefeAI.createModel(),
+    ranking: null,
     rooms: new Map(),
     peers: new Map(),
     nextCompetitiveRoom: 1,

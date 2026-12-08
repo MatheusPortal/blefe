@@ -129,31 +129,16 @@ test("card disponível entra, card em jogo assiste e sala iniciando fica desabil
   assert.equal(elements.get("#chat-peer-name").textContent, "Assistindo");
 });
 
-test("offline com conta solicita partida validada e oferece alternativa se houver erro", async () => {
+test("offline inicia localmente com conta ou visitante, sem solicitar partida ao servidor", async () => {
   const { elements, window, Socket } = await setup();
   window.BlefeRanking = { getPlayer: () => ({ nickname: "Ana" }), requireAccount: () => "token" };
-  let startedOffline = false;
-  window.BlefeGame.startOffline = () => { startedOffline = true; };
+  let starts = 0;
+  window.BlefeGame.startOffline = () => { starts += 1; };
   elements.get("#offline-button").listeners.click();
-  assert.ok(Socket.instance.sent.some((message) => message.type === "play-ranked-lore" && message.token === "token"));
-  Socket.instance.emit({ type: "error", message: "Ranking indisponível." });
-  assert.equal(elements.get("#offline-unranked-button").hidden, false);
-  elements.get("#offline-unranked-button").listeners.click();
-  assert.equal(startedOffline, true);
-});
-
-test("falha de conexão não repete partida pendente ao reconectar", async () => {
-  const { elements, window, Socket } = await setup(undefined, true);
-  window.BlefeRanking = { getPlayer: () => ({ nickname: "Ana" }), requireAccount: () => "token" };
+  window.BlefeRanking.getPlayer = () => null;
   elements.get("#offline-button").listeners.click();
-  Socket.instance.readyState = 3;
-  Socket.instance.listeners.close();
-  assert.equal(elements.get("#offline-unranked-button").hidden, false);
-  assert.equal(elements.get("#close-offline").disabled, false);
-  elements.get("#online-button").listeners.click();
-  Socket.instance.readyState = 1;
-  Socket.instance.listeners.open();
-  assert.ok(Socket.instance.sent.every((message) => message.type !== "play-ranked-lore"));
+  assert.equal(starts, 2);
+  assert.equal(Socket.instance, undefined);
 });
 
 test("mesa de espera mostra adversário e cancela a contagem quando ele sai", async () => {

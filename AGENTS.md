@@ -10,7 +10,7 @@ Tartaruga) e cartas especiais (Troca, Coringa). Cada jogador joga uma carta vira
 Erros e acertos aplicam efeitos de vida, escudo, sorte e cartas (definidos em `CARD_TYPES` no `game.js`).
 
 ### Modos
-- **Offline**: contra a IA (`ai-policy.js`, adversária "Lore"). Vitórias validadas com conta contam no ranking.
+- **Offline**: contra a IA (`ai-policy.js`, adversária "Lore"), sempre local para visitantes e contas. Somente vitórias da Lore são sincronizadas ao ranking; não são verificáveis.
 - **Online**: salas por WebSocket (`/matchmaking`) com 2 a 4 jogadores.
   - **Casual**: 4 salas fixas de 4 jogadores, nomes aleatórios (`CASUAL_ROOM_NAMES`), sem ranking.
   - **Competitiva**: 3 salas de 2 jogadores, ranqueadas, nomes aleatórios (`COMPETITIVE_ROOM_NAMES`).
@@ -60,6 +60,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 - **Conexão**: ações online exibem envio imediato e confirmação do servidor; o ping depende da rede e da região de hospedagem.
 - **Elefante**: remove até 2 escudos; somente se o escudo zerar após essa remoção, remove também 1 vida. Manter a regra igual no cliente, no servidor e na avaliação da IA.
 - **Android**: o contêiner nativo redimensiona o WebView para respeitar barras do sistema, recortes e teclado, inclusive no Android com edge-to-edge.
+- **Aprendizado offline**: eventos anônimos ficam em fila no armazenamento local e são sincronizados de forma idempotente para o PostgreSQL; o modelo usa contagens e recompensas agregadas.
 
 ## 3. Regras de trabalho
 
@@ -83,6 +84,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.13.0: entrada e menu simplificados, senha visível opcional e Lore sempre offline com sincronização de aprendizado e vitórias.
 - 1.12.2: WebView Android redimensionado para não ficar atrás das barras do sistema.
 - 1.12.1: efeito do Elefante corrigido e área do WebView ajustada às barras do sistema Android.
 - 1.12.0: logo do felino no site, aplicativo Android (APK de teste) e pacote Windows portátil com jogo local e API remota.

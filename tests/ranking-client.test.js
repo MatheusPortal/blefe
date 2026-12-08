@@ -138,9 +138,13 @@ test("entrada oferece login e cadastro separados", async () => {
   elements.get("#entry-signup-button").listeners.click();
   assert.equal(elements.get("#account-title").textContent, "Criar conta");
   assert.equal(elements.get("#account-signup-fields").hidden, false);
+  elements.get("#password-toggle").listeners.click();
+  assert.equal(elements.get("#account-password").type, "text");
+  assert.equal(elements.get("#password-toggle").attributes["aria-pressed"], "true");
   elements.get("#entry-account-button").listeners.click();
   assert.equal(elements.get("#account-title").textContent, "Entrar na conta");
   assert.equal(elements.get("#account-login-fields").hidden, false);
+  assert.equal(elements.get("#account-password").type, "password");
 });
 
 test("confirmação por e-mail remove tokens da URL e entra ou solicita perfil", async () => {

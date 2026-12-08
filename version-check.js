@@ -22,7 +22,6 @@
   versionElement.textContent = `v${version}`;
 
   if (window.navigator?.userAgent?.includes("BlefeDeMesaApp/")) {
-    statusElement.textContent = "Atualize instalando nova versão";
     return;
   }
 

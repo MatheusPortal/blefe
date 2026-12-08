@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d35">
-  <meta name="application-version" content="1.12.2">
+  <meta name="application-version" content="1.13.0">
   <title>Blefe de Mesa — Cartas & Estratégia</title>
-  <link rel="icon" type="image/png" href="logo.png?v=1.12.2">
-  <link rel="stylesheet" href="style.css?v=1.12.2">
+  <link rel="icon" type="image/png" href="logo.png?v=1.13.0">
+  <link rel="stylesheet" href="style.css?v=1.13.0">
 </head>
 <body>
   <main class="app">
     <header class="topbar">
       <div class="brand-area">
         <a class="brand" href="#" aria-label="Blefe de Mesa, início">
-          <img class="brand-mark" src="logo.png?v=1.12.2" alt="">
+          <img class="brand-mark" src="logo.png?v=1.13.0" alt="">
           <span>BLEFE <b>DE MESA</b></span>
         </a>
         <div class="version-info">
@@ -44,14 +44,11 @@
 
     <section class="main-menu" id="entry-screen" aria-labelledby="entry-title">
       <div class="menu-card entry-card">
-        <p class="eyebrow">BEM-VINDO À MESA</p>
-        <h1 id="entry-title">Escolha seu lugar.</h1>
-        <p>Entre como visitante ou acesse sua conta.</p>
+        <h1 id="entry-title">Blefe de Mesa</h1>
         <form id="entry-form" class="entry-form">
           <button class="entry-avatar" id="entry-avatar-button" type="button" aria-label="Escolher avatar" title="Escolher avatar"></button>
           <small class="entry-avatar-hint">Toque no avatar para escolher</small>
-          <label for="nickname-input">Seu nickname</label>
-          <input id="nickname-input" name="nickname" type="text" minlength="2" maxlength="18" autocomplete="nickname" placeholder="Como quer ser chamado?" required>
+          <input id="nickname-input" name="nickname" type="text" minlength="2" maxlength="18" autocomplete="nickname" placeholder="Como quer ser chamado?" aria-label="Como quer ser chamado?" required>
           <button class="primary-button" type="submit">Continuar como visitante</button>
         </form>
         <div class="entry-account-actions">
@@ -63,15 +60,13 @@
     </section>
 
     <section class="main-menu" id="main-menu" aria-labelledby="menu-title" hidden>
-      <div class="menu-card">
+      <div class="menu-card menu-home">
         <button class="profile-button" id="profile-button" type="button" aria-label="Alterar avatar">
           <span class="profile-avatar" id="profile-avatar" aria-hidden="true"></span>
           <span><strong id="profile-name"></strong><small>Alterar avatar</small></span>
         </button>
-        <div class="menu-emblem" aria-hidden="true"><span>♣</span><span>♠</span><span>♦</span></div>
-        <p class="eyebrow">CARTAS · ESTRATÉGIA · BLEFE</p>
-        <h1 id="menu-title">A mesa está pronta.</h1>
-        <p>Escolha seu lugar e prepare o melhor blefe.</p>
+        <img class="menu-logo" src="logo.png?v=1.13.0" alt="">
+        <h1 id="menu-title">Blefe de Mesa</h1>
         <div class="menu-actions">
           <button class="primary-button menu-button" id="offline-button" type="button">Offline</button>
           <button class="secondary-button menu-button" id="online-button" type="button">Online</button>
@@ -83,13 +78,10 @@
       </div>
     </section>
 
-    <section class="online-screen" id="online-screen" aria-labelledby="online-title" hidden>
+    <section class="online-screen" id="online-screen" aria-label="Salas online" hidden>
       <div class="online-page">
         <div class="online-page-head">
           <div>
-            <p class="eyebrow">MESAS ONLINE · 2 A 4 JOGADORES</p>
-            <h1 id="online-title">Salas online</h1>
-            <p>Encontre sua próxima partida.</p>
             <button class="profile-button online-profile" id="online-profile-button" type="button" aria-label="Alterar avatar">
               <span class="profile-avatar" id="online-profile-avatar" aria-hidden="true"></span>
               <span><strong id="online-profile-name"></strong><small>Alterar avatar</small></span>
@@ -449,14 +441,13 @@
       <div><p class="eyebrow">MELHORES JOGADORES</p><h2 id="rank-title">Rank global</h2></div>
       <button class="icon-button" id="close-rank" type="button" aria-label="Fechar ranking">×</button>
     </div>
-    <p class="online-description">Top 20 em vitórias nas mesas competitivas e no offline validado.</p>
     <ol class="ranking-list" id="ranking-list"></ol>
     <p class="online-status" id="ranking-status" role="status" aria-live="polite"></p>
   </dialog>
 
   <dialog id="account-dialog" aria-labelledby="account-title">
     <div class="dialog-head">
-      <div><p class="eyebrow">PARTIDAS RANQUEADAS</p><h2 id="account-title">Sua conta</h2></div>
+      <div><h2 id="account-title">Sua conta</h2></div>
       <button class="icon-button" id="close-account" type="button" aria-label="Fechar conta">×</button>
     </div>
     <form id="account-form" class="online-form">
@@ -472,7 +463,10 @@
       </div>
       <div id="account-password-fields">
         <label for="account-password">Senha</label>
-        <input id="account-password" type="password" minlength="8" maxlength="256" autocomplete="current-password" placeholder="Pelo menos 8 caracteres" required>
+        <div class="password-field">
+          <input id="account-password" type="password" minlength="8" maxlength="256" autocomplete="current-password" placeholder="Pelo menos 8 caracteres" required>
+          <button class="password-toggle" id="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button>
+        </div>
       </div>
       <button class="primary-button" id="account-submit" type="submit">Entrar</button>
       <button class="text-button" id="signup-button" type="button">Ainda não tem conta? Criar conta</button>
@@ -480,11 +474,11 @@
     <p class="online-status" id="account-status" role="status" aria-live="polite"></p>
   </dialog>
 
-  <script src="avatars.js?v=1.12.2"></script>
-  <script src="ranking-client.js?v=1.12.2"></script>
-  <script src="online.js?v=1.12.2"></script>
-  <script src="ai-policy.js?v=1.12.2"></script>
-  <script src="game.js?v=1.12.2"></script>
-  <script src="version-check.js?v=1.12.2"></script>
+  <script src="avatars.js?v=1.13.0"></script>
+  <script src="ranking-client.js?v=1.13.0"></script>
+  <script src="online.js?v=1.13.0"></script>
+  <script src="ai-policy.js?v=1.13.0"></script>
+  <script src="game.js?v=1.13.0"></script>
+  <script src="version-check.js?v=1.13.0"></script>
 </body>
 </html>

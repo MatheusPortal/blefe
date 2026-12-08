@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import pg from "pg";
 import "./avatars.js";
+import "./ai-policy.js";
 
 export async function createRanking({ databaseUrl, supabaseUrl, publicKey, caFile }) {
   if (!databaseUrl || !supabaseUrl || !publicKey || !caFile) return null;
@@ -35,6 +36,15 @@ export async function createRanking({ databaseUrl, supabaseUrl, publicKey, caFil
         lore_won boolean NOT NULL DEFAULT false,
         finished_at timestamptz NOT NULL DEFAULT now(),
         CHECK ((winner_id IS NOT NULL) <> lore_won)
+      );
+      CREATE TABLE IF NOT EXISTS blefe.ai_model (
+        id integer PRIMARY KEY CHECK (id = 1),
+        model jsonb NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS blefe.offline_events (
+        id uuid PRIMARY KEY,
+        kind text NOT NULL CHECK (kind IN ('learning', 'lore-win')),
+        received_at timestamptz NOT NULL DEFAULT now()
       );
       REVOKE ALL ON SCHEMA blefe FROM PUBLIC;
       REVOKE ALL ON ALL TABLES IN SCHEMA blefe FROM PUBLIC;
@@ -225,6 +235,46 @@ export async function createRanking({ databaseUrl, supabaseUrl, publicKey, caFil
     }
   }
 
+  async function initializeLearning(model) {
+    await pool.query("INSERT INTO blefe.ai_model (id, model) VALUES (1, $1::jsonb) ON CONFLICT DO NOTHING", [JSON.stringify(model)]);
+    return getLearning();
+  }
+
+  async function getLearning() {
+    const { rows } = await pool.query("SELECT model FROM blefe.ai_model WHERE id = 1");
+    if (!rows[0]) throw new Error("Modelo de aprendizado não inicializado.");
+    return globalThis.BlefeAI.sanitizeModel(rows[0].model);
+  }
+
+  async function recordOfflineEvent(event) {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const inserted = await client.query(
+        "INSERT INTO blefe.offline_events (id, kind) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING id",
+        [event.id, event.kind]
+      );
+      if (inserted.rowCount && event.kind === "learning") {
+        const { rows } = await client.query("SELECT model FROM blefe.ai_model WHERE id = 1 FOR UPDATE");
+        if (!rows[0]) throw new Error("Modelo de aprendizado não inicializado.");
+        const model = globalThis.BlefeAI.sanitizeModel(rows[0].model);
+        globalThis.BlefeAI.addObservation(model, event.observation);
+        await client.query("UPDATE blefe.ai_model SET model = $1::jsonb WHERE id = 1", [JSON.stringify(model)]);
+      } else if (inserted.rowCount && event.kind === "lore-win") {
+        await client.query(
+          "INSERT INTO blefe.matches (id, winner_id, lore_won) VALUES ($1, NULL, true) ON CONFLICT DO NOTHING",
+          [event.id]
+        );
+      }
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
   async function leaderboard() {
     const { rows } = await pool.query(`
       SELECT nickname, avatar, wins FROM (
@@ -236,5 +286,5 @@ export async function createRanking({ databaseUrl, supabaseUrl, publicKey, caFil
     return rows;
   }
 
-  return { profile, getPlayer, getSessionPlayer, signup, login, recordWin, leaderboard, close: () => pool.end(), supabaseUrl, publicKey };
+  return { profile, getPlayer, getSessionPlayer, signup, login, recordWin, leaderboard, initializeLearning, getLearning, recordOfflineEvent, close: () => pool.end(), supabaseUrl, publicKey };
 }
