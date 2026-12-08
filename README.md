@@ -47,7 +47,7 @@ cd android
 
 O APK fica em `android/app/build/outputs/apk/debug/app-debug.apk`, usa o identificador `com.matheusportal.blefedemesa` e requer Android 6.0 (API 23) ou superior. É assinado com chave de depuração e serve apenas para testes. Para publicação, gere uma versão release com chave própria protegida e siga as exigências da loja. Em Windows, caminhos com caracteres não ASCII podem exigir `-Pandroid.overridePathCheck=true`; prefira uma pasta sem acentos. O Android WebView deve estar atualizado.
 
-O conteúdo do aplicativo respeita as áreas das barras de sistema e recortes da tela; a aparência dessas áreas depende do Android e do dispositivo.
+O WebView é dimensionado dentro das áreas disponíveis, sem cobrir as barras de sistema, recortes da tela ou o teclado. A aparência das barras depende do Android e do dispositivo. Após instalar uma nova compilação, confira o encaixe em um aparelho ou emulador, inclusive com navegação por gestos e por três botões, rotação e teclado aberto.
 
 **Windows x64:** requer Node.js 22.12 ou superior para as ferramentas de compilação. Em um Windows x64, execute `npm ci` e `npm run build:windows`. A pasta criada em `dist` contém `Blefe de Mesa.exe` e os arquivos necessários; mantenha-os juntos. O executável é portátil e não possui assinatura de código. Ele pode ser preparado para distribuição via Steam, mas não inclui integração com Steamworks: publicação exige conta, configuração do aplicativo e envio do build pela Steamworks/SteamPipe, além da revisão da Valve.
 

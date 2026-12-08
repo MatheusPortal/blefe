@@ -7,6 +7,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Insets;
 import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -49,10 +50,14 @@ public final class MainActivity extends Activity {
                 return true;
             }
         });
-        setContentView(webView);
-        webView.setOnApplyWindowInsetsListener((view, insets) -> {
+        FrameLayout content = new FrameLayout(this);
+        content.setBackgroundColor(0xff173d35);
+        content.addView(webView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        content.setOnApplyWindowInsetsListener((view, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
-                int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
+                int types = WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
+                        | WindowInsets.Type.ime();
                 Insets bars = insets.getInsets(types);
                 view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
                 return new WindowInsets.Builder(insets).setInsets(types, Insets.NONE).build();
@@ -62,7 +67,8 @@ public final class MainActivity extends Activity {
                 return insets.consumeSystemWindowInsets();
             }
         });
-        webView.requestApplyInsets();
+        setContentView(content);
+        content.requestApplyInsets();
         webView.loadUrl("https://" + HOST + "/assets/index.html");
     }
 

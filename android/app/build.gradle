@@ -10,8 +10,8 @@ android {
         applicationId "com.matheusportal.blefedemesa"
         minSdk 23
         targetSdk 35
-        versionCode 11201
-        versionName "1.12.1"
+        versionCode 11202
+        versionName "1.12.2"
     }
 
     sourceSets {
