@@ -76,11 +76,11 @@ Para atualizar os aplicativos, distribua uma nova compilação: atualizar a pág
 - Leão: um palpite errado causa 2 de dano a quem adivinhou.
 - Coelho: um palpite certo dá 1 ponto de sorte a quem adivinhou. Gastar sorte elimina três opções incorretas durante um palpite.
 - Vaca: um palpite errado dá 2 cartas extras a quem adivinhou.
-- Peixe: ao errar, o adversário compra 2 cartas e perde até 3 escudos; quem jogou ganha 1 sorte e 1 vida.
+- Peixe: ao errar, quem jogou recupera 2 vidas e ganha 1 sorte; ao acertar, nada acontece.
 - Tigre: um palpite errado causa 1 de dano.
-- Macaco: um palpite errado causa 3 de dano, dá 1 carta ao adversário e 2 escudos a quem jogou.
-- Elefante: um palpite errado tira até 2 escudos do adversário; se o escudo ficar zerado após a perda, também tira 1 vida.
-- Tartaruga: um palpite certo recupera 1 vida ou, com vida cheia, dá 1 escudo.
+- Macaco: um palpite errado causa 2 de dano e dá 2 cartas ao adversário; ao acertar, quem adivinhou ganha 2 de sorte.
+- Elefante: um palpite errado tira até 2 escudos do adversário; se o escudo ficar zerado após a perda, também tira até 2 vidas. Ao acertar, quem adivinhou ganha 1 escudo.
+- Tartaruga: ao errar, quem jogou ganha 2 escudos e 2 de sorte; ao acertar, nada acontece.
 - Troca: em erro, as mãos são trocadas automaticamente na rodada. Se for a última carta de quem jogou, a vitória acontece antes da troca. Em acerto, não há troca.
 - Coringa: em erro, quem jogou ganha 1 vida e 1 escudo. Clique em até 2 cartas no leque adversário para revelá-las, escolha 1 delas e depois uma carta própria para trocá-las. Se o adversário tiver somente 1 carta, revele essa carta. Se o Coringa for sua última carta, você vence antes da troca.
 - Na mesa de quatro pessoas, todos os outros jogadores ativos adivinham simultaneamente. Os efeitos são aplicados na ordem em que os palpites chegam; a Troca é aplicada a cada erro e o Coringa permite uma troca com o primeiro adversário elegível que errar. Na abertura, o maior dado decide; empates no maior valor são novamente sorteados.

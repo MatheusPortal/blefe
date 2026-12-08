@@ -119,6 +119,19 @@ test("IA só considera perda de vida do elefante quando o escudo acaba", () => {
   assert.ok(AI.effectValue("elefante", owner, target, false, 0) < 12);
 });
 
+test("IA avalia os novos efeitos das quatro cartas", () => {
+  const owner = { hp: 2, shields: 1, luck: 0, cards: 3 };
+  const target = { hp: 5, shields: 1, luck: 0, cards: 3 };
+  const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual} != ${expected}`);
+  near(AI.effectValue("peixe", owner, target, false, 2), 6.6);
+  near(AI.effectValue("tartaruga", owner, target, false, 2), 2.8);
+  near(AI.effectValue("macaco", owner, target, false, 2), 5.1);
+  near(AI.effectValue("macaco", owner, target, true, 2), -1.2);
+  near(AI.effectValue("elefante", owner, target, false, 2), 6.8);
+  near(AI.effectValue("peixe", owner, target, true, 2), 0);
+  near(AI.effectValue("tartaruga", owner, target, true, 2), 0);
+});
+
 test("IA considera Troca obrigatória mesmo quando é desfavorável", () => {
   const owner = { hp: 5, shields: 0, luck: 0, cards: 1 };
   const target = { hp: 5, shields: 0, luck: 0, cards: 4 };

@@ -4,17 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#173d35">
-  <meta name="application-version" content="1.13.0">
+  <meta name="application-version" content="1.14.0">
   <title>Blefe de Mesa — Cartas & Estratégia</title>
-  <link rel="icon" type="image/png" href="logo.png?v=1.13.0">
-  <link rel="stylesheet" href="style.css?v=1.13.0">
+  <link rel="icon" type="image/png" href="logo.png?v=1.14.0">
+  <link rel="stylesheet" href="style.css?v=1.14.0">
 </head>
 <body>
   <main class="app">
     <header class="topbar">
       <div class="brand-area">
         <a class="brand" href="#" aria-label="Blefe de Mesa, início">
-          <img class="brand-mark" src="logo.png?v=1.13.0" alt="">
+          <img class="brand-mark" src="logo.png?v=1.14.0" alt="">
           <span>BLEFE <b>DE MESA</b></span>
         </a>
         <div class="version-info">
@@ -65,7 +65,7 @@
           <span class="profile-avatar" id="profile-avatar" aria-hidden="true"></span>
           <span><strong id="profile-name"></strong><small>Alterar avatar</small></span>
         </button>
-        <img class="menu-logo" src="logo.png?v=1.13.0" alt="">
+        <img class="menu-logo" src="logo.png?v=1.14.0" alt="">
         <h1 id="menu-title">Blefe de Mesa</h1>
         <div class="menu-actions">
           <button class="primary-button menu-button" id="offline-button" type="button">Offline</button>
@@ -227,7 +227,7 @@
         <p><strong>Blefe, adivinhe e vença.</strong> Cada jogador começa com 5 vidas e 7 cartas. Para decidir quem começa, ambos adivinham uma carta; em caso de empate, os dados decidem.</p>
         <p>Na sua vez, jogue uma carta; na vez do adversário, tente adivinhar qual é.</p>
         <p>Vence quem ficar sem cartas ou zerar a vida do adversário. Na roda, vermelho é vida, azul é escudo e amarelo é sorte: cada atributo vai até 5.</p>
-        <p>A sorte elimina três palpites incorretos. O escudo bloqueia dano; o elefante remove até 2 escudos e só tira vida se o escudo ficar zerado. Com teclado ou leitor de tela, navegue pelas cartas para ouvir seus efeitos.</p>
+        <p>A sorte elimina três palpites incorretos. O escudo bloqueia dano; o elefante remove até 2 escudos e tira até 2 vidas se o escudo ficar zerado. Com teclado ou leitor de tela, navegue pelas cartas para ouvir seus efeitos.</p>
       </div>
       <h3>Cartas de ataque</h3>
       <div class="rules-card-grid">
@@ -259,40 +259,25 @@
             <p class="rules-effect-row"><span class="rules-effect-target">Quem adivinhou</span><span class="rules-chip is-gain">♥ +1 vida</span><span class="rules-chip is-action">Vida cheia: +1 escudo</span></p>
           </section>
         </article>
-        <article class="rules-card" style="--card-accent:#7ec9e8">
-          <header class="rules-card-heading"><span>🐟</span><h4>Peixe</h4></header>
-          <section class="rules-card-outcome">
-            <h5>Se errar</h5>
-            <p class="rules-story">O peixe faz o adversário comprar 2 cartas e perder até 3 escudos. Quem jogou ganha 1 sorte e recupera 1 vida.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Adversário</span><span class="rules-chip is-gain">▣ +2 cartas</span><span class="rules-chip is-loss">⬡ −3 escudos</span></p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Quem jogou</span><span class="rules-chip is-gain">✦ +1 sorte</span><span class="rules-chip is-gain">♥ +1 vida</span></p>
-          </section>
-          <section class="rules-card-outcome">
-            <h5>Se acertar</h5>
-            <p class="rules-story">Quem adivinhou recupera 1 vida.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Quem adivinhou</span><span class="rules-chip is-gain">♥ +1 vida</span></p>
-          </section>
-        </article>
         <article class="rules-card" style="--card-accent:#c49668">
           <header class="rules-card-heading"><span>🐒</span><h4>Macaco</h4></header>
           <section class="rules-card-outcome">
             <h5>Se errar</h5>
-            <p class="rules-story">O macaco causa 3 de dano e o adversário compra 1 carta. Quem jogou ganha 2 escudos.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Adversário</span><span class="rules-chip is-loss">♥ −3 de dano</span><span class="rules-chip is-gain">▣ +1 carta</span></p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Quem jogou</span><span class="rules-chip is-gain">⬡ +2 escudos</span></p>
+            <p class="rules-story">O macaco causa 2 de dano e o adversário compra 2 cartas.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Adversário</span><span class="rules-chip is-loss">♥ −2 de dano</span><span class="rules-chip is-gain">▣ +2 cartas</span></p>
           </section>
           <section class="rules-card-outcome">
             <h5>Se acertar</h5>
-            <p class="rules-story">Quem adivinhou ganha 1 sorte.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Quem adivinhou</span><span class="rules-chip is-gain">✦ +1 sorte</span></p>
+            <p class="rules-story">Quem adivinhou ganha 2 de sorte.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Quem adivinhou</span><span class="rules-chip is-gain">✦ +2 sorte</span></p>
           </section>
         </article>
         <article class="rules-card" style="--card-accent:#91a8b8">
           <header class="rules-card-heading"><span>🐘</span><h4>Elefante</h4></header>
           <section class="rules-card-outcome">
             <h5>Se errar</h5>
-            <p class="rules-story">O elefante tira até 2 escudos do adversário e, se o escudo ficar zerado, tira 1 vida.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Adversário</span><span class="rules-chip is-loss">⬡ até −2 escudos</span><span class="rules-chip is-loss">♥ −1 vida se ficar sem escudo</span></p>
+            <p class="rules-story">O elefante tira até 2 escudos do adversário e, se o escudo ficar zerado, tira até 2 vidas.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Adversário</span><span class="rules-chip is-loss">⬡ até −2 escudos</span><span class="rules-chip is-loss">♥ até −2 vidas se ficar sem escudo</span></p>
           </section>
           <section class="rules-card-outcome">
             <h5>Se acertar</h5>
@@ -303,6 +288,19 @@
       </div>
       <h3>Cartas de defesa</h3>
       <div class="rules-card-grid">
+        <article class="rules-card" style="--card-accent:#7ec9e8">
+          <header class="rules-card-heading"><span>🐟</span><h4>Peixe</h4></header>
+          <section class="rules-card-outcome">
+            <h5>Se errar</h5>
+            <p class="rules-story">O peixe recupera 2 vidas e dá 1 sorte a quem jogou.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Quem jogou</span><span class="rules-chip is-gain">♥ +2 vidas</span><span class="rules-chip is-gain">✦ +1 sorte</span></p>
+          </section>
+          <section class="rules-card-outcome">
+            <h5>Se acertar</h5>
+            <p class="rules-story">O peixe não faz efeito.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Todos</span><span class="rules-chip is-neutral">Sem efeito</span></p>
+          </section>
+        </article>
         <article class="rules-card" style="--card-accent:#f0d477">
           <header class="rules-card-heading"><span>🐄</span><h4>Vaca</h4></header>
           <section class="rules-card-outcome">
@@ -335,14 +333,13 @@
           <header class="rules-card-heading"><span>🐢</span><h4>Tartaruga</h4></header>
           <section class="rules-card-outcome">
             <h5>Se errar</h5>
-            <p class="rules-story">A tartaruga faz o adversário comprar 1 carta e perder até 1 escudo. Quem jogou ganha 1 escudo.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Adversário</span><span class="rules-chip is-gain">▣ +1 carta</span><span class="rules-chip is-loss">⬡ −1 escudo</span></p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Quem jogou</span><span class="rules-chip is-gain">⬡ +1 escudo</span></p>
+            <p class="rules-story">A tartaruga dá 2 escudos e 2 de sorte a quem jogou.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Quem jogou</span><span class="rules-chip is-gain">⬡ +2 escudos</span><span class="rules-chip is-gain">✦ +2 sorte</span></p>
           </section>
           <section class="rules-card-outcome">
             <h5>Se acertar</h5>
-            <p class="rules-story">Quem adivinhou recupera 1 vida ou ganha 1 escudo se a vida estiver cheia.</p>
-            <p class="rules-effect-row"><span class="rules-effect-target">Quem adivinhou</span><span class="rules-chip is-gain">♥ +1 vida</span><span class="rules-chip is-action">Vida cheia: +1 escudo</span></p>
+            <p class="rules-story">A tartaruga não faz efeito.</p>
+            <p class="rules-effect-row"><span class="rules-effect-target">Todos</span><span class="rules-chip is-neutral">Sem efeito</span></p>
           </section>
         </article>
       </div>
@@ -474,11 +471,11 @@
     <p class="online-status" id="account-status" role="status" aria-live="polite"></p>
   </dialog>
 
-  <script src="avatars.js?v=1.13.0"></script>
-  <script src="ranking-client.js?v=1.13.0"></script>
-  <script src="online.js?v=1.13.0"></script>
-  <script src="ai-policy.js?v=1.13.0"></script>
-  <script src="game.js?v=1.13.0"></script>
-  <script src="version-check.js?v=1.13.0"></script>
+  <script src="avatars.js?v=1.14.0"></script>
+  <script src="ranking-client.js?v=1.14.0"></script>
+  <script src="online.js?v=1.14.0"></script>
+  <script src="ai-policy.js?v=1.14.0"></script>
+  <script src="game.js?v=1.14.0"></script>
+  <script src="version-check.js?v=1.14.0"></script>
 </body>
 </html>

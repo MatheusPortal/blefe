@@ -26,11 +26,11 @@
     leao: { name: "Leão", emoji: "🦁", color: "#e9a16f", effect: "Erro — adversário: −2 vidas, +1 carta; quem jogou: +1 sorte." },
     coelho: { name: "Coelho", emoji: "🐇", color: "#bd9bfa", effect: "Erro — adversário: +3 cartas; quem jogou: +2 sorte. Acerto — quem adivinhou: +1 sorte." },
     vaca: { name: "Vaca", emoji: "🐄", color: "#f0d477", effect: "Erro — adversário: +2 cartas; quem jogou: +2 escudos. Acerto — quem adivinhou: +1 sorte." },
-    peixe: { name: "Peixe", emoji: "🐟", color: "#7ec9e8", effect: "Erro — adversário: +2 cartas, −3 escudos; quem jogou: +1 sorte, +1 vida. Acerto — quem adivinhou: +1 vida." },
+    peixe: { name: "Peixe", emoji: "🐟", color: "#7ec9e8", effect: "Erro — quem jogou: +2 vidas, +1 sorte. Acerto — sem efeito." },
     tigre: { name: "Tigre", emoji: "🐅", color: "#ec8b51", effect: "Erro — adversário: −1 vida, +2 cartas. Acerto — quem adivinhou: +1 vida ou, se cheia, +1 escudo." },
-    macaco: { name: "Macaco", emoji: "🐒", color: "#c49668", effect: "Erro — adversário: −3 de dano, +1 carta; quem jogou: +2 escudos. Acerto — quem adivinhou: +1 sorte." },
-    elefante: { name: "Elefante", emoji: "🐘", color: "#91a8b8", effect: "Erro — adversário: −2 escudos; se ficar sem escudo, −1 vida. Acerto — quem adivinhou: +1 escudo." },
-    tartaruga: { name: "Tartaruga", emoji: "🐢", color: "#7bc99c", effect: "Erro — adversário: +1 carta, −1 escudo; quem jogou: +1 escudo. Acerto — quem adivinhou: +1 vida ou, se cheia, +1 escudo." },
+    macaco: { name: "Macaco", emoji: "🐒", color: "#c49668", effect: "Erro — adversário: −2 de dano, +2 cartas. Acerto — quem adivinhou: +2 sorte." },
+    elefante: { name: "Elefante", emoji: "🐘", color: "#91a8b8", effect: "Erro — adversário: −2 escudos; se ficar sem escudo, −2 vidas. Acerto — quem adivinhou: +1 escudo." },
+    tartaruga: { name: "Tartaruga", emoji: "🐢", color: "#7bc99c", effect: "Erro — quem jogou: +2 escudos, +2 sorte. Acerto — sem efeito." },
     troca: { name: "Troca", emoji: "🔄", color: "#d9c477", effect: "Erro — as mãos são trocadas automaticamente. Última carta: vitória antes da troca." },
     coringa: { name: "Coringa", emoji: "🃏", color: "#f1839a", effect: "Erro — quem jogou: +1 vida, +1 escudo; revela até 2 cartas e troca 1 delas por uma carta própria." }
   };
@@ -986,13 +986,9 @@ const DESKTOP_CARD_HEIGHT = 160;
     if (correct) {
       switch (type) {
         case "tigre":
-        case "tartaruga":
           return recoverLifeOrShield(guesser);
-        case "peixe":
-          if (guesser.hp >= 5) return "vida já está cheia";
-          guesser.hp += 1;
-          return "+1 vida";
         case "macaco":
+          return gainLuck(guesser, 2);
         case "vaca":
         case "coelho":
           return gainLuck(guesser, 1);
@@ -1015,24 +1011,21 @@ const DESKTOP_CARD_HEIGHT = 160;
         return `${damage}; compra ${draw}`;
       }
       case "peixe": {
-        const draw = describeCardDraw(drawBonusCards(guesserKey, 2));
-        const lostShields = Math.min(3, guesser.shields);
-        guesser.shields -= lostShields;
-        const healed = Math.min(1, 5 - owner.hp);
+        const healed = Math.min(2, 5 - owner.hp);
         owner.hp += healed;
-        return `compra ${draw}; −${lostShields} ${lostShields === 1 ? "escudo" : "escudos"}; ${owner.name} ${gainLuck(owner, 1)}, +${healed} vida`;
+        return `${owner.name} ${gainLuck(owner, 1)}, +${healed} ${healed === 1 ? "vida" : "vidas"}`;
       }
       case "macaco": {
-        const damage = describeDamage(applyDamage(guesser, 3));
-        const draw = describeCardDraw(drawBonusCards(guesserKey, 1));
-        return `${damage}; compra ${draw}; ${owner.name} ${gainShield(owner, 2)}`;
+        const damage = describeDamage(applyDamage(guesser, 2));
+        const draw = describeCardDraw(drawBonusCards(guesserKey, 2));
+        return `${damage}; compra ${draw}`;
       }
       case "elefante": {
         const lostShields = Math.min(2, guesser.shields);
         guesser.shields -= lostShields;
-        const lostLife = guesser.shields === 0 ? Math.min(1, guesser.hp) : 0;
+        const lostLife = guesser.shields === 0 ? Math.min(2, guesser.hp) : 0;
         guesser.hp -= lostLife;
-        return `−${lostLife} vida; −${lostShields} ${lostShields === 1 ? "escudo" : "escudos"}`;
+        return `−${lostLife} ${lostLife === 1 ? "vida" : "vidas"}; −${lostShields} ${lostShields === 1 ? "escudo" : "escudos"}`;
       }
       case "vaca": {
         const draw = describeCardDraw(drawBonusCards(guesserKey, 2));
@@ -1043,10 +1036,7 @@ const DESKTOP_CARD_HEIGHT = 160;
         return `compra ${draw}; ${owner.name} ${gainLuck(owner, 2)}`;
       }
       case "tartaruga": {
-        const draw = describeCardDraw(drawBonusCards(guesserKey, 1));
-        const lostShield = guesser.shields > 0;
-        if (lostShield) guesser.shields -= 1;
-        return `compra ${draw}; ${lostShield ? "−1 escudo" : "sem escudo para perder"}; ${owner.name} ${gainShield(owner, 1)}`;
+        return `${owner.name} ${gainShield(owner, 2)}, ${gainLuck(owner, 2)}`;
       }
       case "coringa": {
         const healed = Math.min(1, 5 - owner.hp);

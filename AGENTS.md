@@ -58,7 +58,8 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 - **Acessibilidade**: `aria-label` em botões só de ícone, `role="status"` nas mensagens, foco visível (`outline` lime).
 - **Tutorial visual**: botão na partida, sem pausar cronômetros; destaca as áreas e acompanha as etapas locais do Coringa.
 - **Conexão**: ações online exibem envio imediato e confirmação do servidor; o ping depende da rede e da região de hospedagem.
-- **Elefante**: remove até 2 escudos; somente se o escudo zerar após essa remoção, remove também 1 vida. Manter a regra igual no cliente, no servidor e na avaliação da IA.
+- **Elefante**: remove até 2 escudos; somente se o escudo zerar após essa remoção, remove também até 2 vidas. Manter a regra igual no cliente, no servidor e na avaliação da IA.
+- **Peixe e Tartaruga**: em erro, beneficiam quem jogou; em acerto, não têm efeito. O Macaco causa 2 de dano e 2 cartas em erro e dá 2 de sorte a quem acertar.
 - **Android**: o contêiner nativo redimensiona o WebView para respeitar barras do sistema, recortes e teclado, inclusive no Android com edge-to-edge.
 - **Aprendizado offline**: eventos anônimos ficam em fila no armazenamento local e são sincronizados de forma idempotente para o PostgreSQL; o modelo usa contagens e recompensas agregadas.
 
@@ -84,6 +85,7 @@ Estilo: **escuro, verde-feltro, minimalista, elegante e confortável**. Pouco ru
 4. Mensagem de commit termina com `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 
 ## 5. Histórico resumido
+- 1.14.0: efeitos de Peixe, Tartaruga, Elefante e Macaco reformulados no offline, online e na IA.
 - 1.13.0: entrada e menu simplificados, senha visível opcional e Lore sempre offline com sincronização de aprendizado e vitórias.
 - 1.12.2: WebView Android redimensionado para não ficar atrás das barras do sistema.
 - 1.12.1: efeito do Elefante corrigido e área do WebView ajustada às barras do sistema Android.

@@ -594,17 +594,16 @@ function gainShield(player, amount) {
 function resolveEffect(game, type, owner, guesser, correct) {
   const result = { guesserId: guesser.id, correct, hp: 0, shields: 0, cards: [], ownerHp: 0, ownerShields: 0, ownerLuck: 0 };
   if (correct) {
-    if (type === "tigre" || type === "tartaruga") {
+    if (type === "tigre") {
       if (guesser.hp < 5) {
         guesser.hp += 1;
         result.hp = 1;
       } else {
         result.shields = gainShield(guesser, 1);
       }
-    } else if (type === "peixe" && guesser.hp < 5) {
-      guesser.hp += 1;
-      result.hp = 1;
-    } else if (["macaco", "vaca", "coelho"].includes(type)) {
+    } else if (type === "macaco") {
+      result.luck = gainLuck(guesser, 2);
+    } else if (["vaca", "coelho"].includes(type)) {
       result.luck = gainLuck(guesser, 1);
     } else if (type === "elefante") {
       result.shields = gainShield(guesser, 1);
@@ -622,32 +621,24 @@ function resolveEffect(game, type, owner, guesser, correct) {
     result.cards = drawCards(game, guesser, 2);
     result.ownerShields = gainShield(owner, 2);
   } else if (type === "peixe") {
-    result.cards = drawCards(game, guesser, 2);
-    const lost = Math.min(3, guesser.shields);
-    guesser.shields -= lost;
-    result.shieldsLost = lost;
-    const healed = Math.min(1, 5 - owner.hp);
+    const healed = Math.min(2, 5 - owner.hp);
     owner.hp += healed;
     result.ownerHp = healed;
     result.ownerLuck = gainLuck(owner, 1);
   } else if (type === "tigre") {
     Object.assign(result, damage(guesser, 1), { cards: drawCards(game, guesser, 2) });
   } else if (type === "macaco") {
-    Object.assign(result, damage(guesser, 3), { cards: drawCards(game, guesser, 1) });
-    result.ownerShields = gainShield(owner, 2);
+    Object.assign(result, damage(guesser, 2), { cards: drawCards(game, guesser, 2) });
   } else if (type === "elefante") {
     const shieldsLost = Math.min(2, guesser.shields);
     guesser.shields -= shieldsLost;
-    const hpLost = guesser.shields === 0 ? Math.min(1, guesser.hp) : 0;
+    const hpLost = guesser.shields === 0 ? Math.min(2, guesser.hp) : 0;
     guesser.hp -= hpLost;
     result.hpLost = hpLost;
     result.shieldsLost = shieldsLost;
   } else if (type === "tartaruga") {
-    result.cards = drawCards(game, guesser, 1);
-    const lost = Math.min(1, guesser.shields);
-    guesser.shields -= lost;
-    result.shieldsLost = lost;
-    result.ownerShields = gainShield(owner, 1);
+    result.ownerShields = gainShield(owner, 2);
+    result.ownerLuck = gainLuck(owner, 2);
   } else if (type === "troca") {
     if (owner.hand.length > 0 && guesser.hand.length > 0) {
       if ([...game.players.values()].filter((player) => player.alive).length > 2) {
